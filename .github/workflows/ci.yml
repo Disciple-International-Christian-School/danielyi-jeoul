@@ -111,3 +111,14 @@ jobs:
             -f supabase/tests/fixtures/teacher_points.sql \
             -f supabase/migrations/20261124110151_teacher_points.sql \
             -f supabase/tests/teacher_points.sql
+      - name: Exercise same-day merit offsets and frozen notices
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/20261116163154_remove_three_incident_and_schoolday_merits.sql \
+            -f supabase/migrations/20261118024206_seondo_unified_live_reflection_pages.sql \
+            -f supabase/migrations/20261120022738_reflection_deadlines_without_publication.sql \
+            -f supabase/migrations/20261120153500_cancelled_notice_live_queue.sql \
+            -f supabase/migrations/*_same_day_merit_offsets.sql \
+            -f supabase/tests/seondo_same_day_merit_offsets.sql

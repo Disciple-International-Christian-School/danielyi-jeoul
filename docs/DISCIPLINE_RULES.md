@@ -67,7 +67,7 @@ pre-cutover merit balances are excluded because previous allocations were not re
   included. Printing again does not make another batch. The published notice records
   its rows and their original offense reasons for reprints.
 - The effective receipt date is the later of the record entry and the scheduled offense
-  or merit date. A merit may offset **only offenses occurring after the merit's effective receipt time**. Its eligibility is T through T+4, five **school days** across week boundaries; weekends, public holidays, and recorded DICS discretionary closures do not count. When received on a non-school day, T is the next school day. Spend unallocated eligible merits against the smallest subsequent penalties first. Reflection pages become final on publication; merits earned after publication never reduce an already posted notice. A merit cannot be spent twice.
+  or merit date. Across different occurrence dates, a merit carries forward from its effective receipt time. Its eligibility is T through T+4, five **school days** across week boundaries; weekends, public holidays, and recorded DICS discretionary closures do not count. When received on a non-school day, T is the next school day. Spend unallocated eligible merits against the smallest subsequent penalties first. Reflection pages become final on publication; merits earned after publication never reduce an already posted notice. A merit cannot be spent twice.
 - The posting date sets G7–G12's first deadline at 17:00. The second deadline is 17:00
   on the next school day. G1–G6 use 08:20 on the first and second school days. School
   days exclude weekends and recorded holidays. The included calendar covers the
@@ -107,7 +107,7 @@ recipients before activating the policy in production. Existing reflection eligi
 
 ## November 18, 2026 — unified live reflection targets
 
-- Immediately after a penalty is recorded, calculate **live reflection pages** from valid forward-only merits (T through T+4 attendance days) and show the same result in the reflection list, dashboard cards, and daily notice preview.
+- Under the November 18 rule, calculate **live reflection pages** from valid forward-only merits (T through T+4 attendance days) and show the same result in the reflection list, dashboard cards, and daily notice preview.
 - Zero-page penalties fully covered by prior merit are **not reflection targets**, without deleting their underlying point records.
 - Before the print cutoff, pages are live computed values and may change as point records change. The print cutoff snapshots the current calculation for the physical notice; publication does not retroactively change earlier posted pages.
 - A reflection submitted before publication must not be resurrected as outstanding or doubled when the notice snapshot is read.
@@ -128,3 +128,11 @@ Notice reads now exclude cancelled/superseded point records from every date, whi
 A replacement entered after the cutoff remains in the live reflection queue with its own original deadline. It is included in the next notice, and the print screen reports the count of pending post-cutoff entries. Original cutoff membership is preserved. Create/update/delete/submission mutations invalidate both notice and reflection caches.
 
 Migration `20261120153500_cancelled_notice_live_queue` was applied after a rolled-back production rehearsal. Synthetic SQL tests cover cancellation after cutoff, replacement after cutoff, single-page non-double state, submission exclusion and retained audit snapshots. Existing consecutive-cutoff tests, frontend regressions, typecheck and build passed. Production verification confirmed the cancelled case is absent and the valid replacement remains an ordinary obligation. No student source record was rewritten.
+
+## 2026-11-30 — Same-occurrence-day merit offsets
+
+For offenses dated November 30 onward, merits with the same KST occurrence date can reduce reflection pages in either entry order. Scheduled penalties qualify once their occurrence day starts. Both records must be effective before the print cutoff. Across occurrence dates, existing forward eligibility and the five-school-day window still apply.
+
+The live reflection queue and print cutoff use the same allocator. The cutoff records the points spent once and freezes the resulting pages. A later same-day merit can carry forward under the usual rules. Offenses dated before November 30 retain their previous eligibility.
+
+Production records this allocator change as migration `20261130101311_same_day_merit_offsets`. The synthetic regression in `supabase/tests/seondo_same_day_merit_offsets.sql` covers both entry orders, scheduled penalties, cutoff boundaries, and allocation reuse.

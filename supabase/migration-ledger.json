@@ -541,6 +541,12 @@
       "name": "teacher_points",
       "status": "TRACKED",
       "file": "supabase/migrations/20261124110151_teacher_points.sql"
+    },
+    {
+      "version": "20261130101311",
+      "name": "same_day_merit_offsets",
+      "status": "TRACKED",
+      "file": "supabase/migrations/20261130101311_same_day_merit_offsets.sql"
     }
   ]
 }
