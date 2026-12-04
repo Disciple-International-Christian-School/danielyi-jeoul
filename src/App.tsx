@@ -92,6 +92,7 @@ import {
   useGrade9Assignments,
   useListPointItems,
   useListPointRecords,
+  useRecentPenaltyEntries,
   useListPunishments,
   useListReflections,
   useListStudents,
@@ -108,6 +109,7 @@ import {
   type DisciplineScope,
   type PointItem,
   type PointRecord,
+  type RecentPenaltyEntry,
   type Punishment,
   type Role,
   type WeeklyDisciplineReport,
@@ -491,6 +493,35 @@ function StudentDetailPage() {
   return <div><Link href="/students" className="btn btn-outline" data-testid="link-back-students"><ChevronLeft size={15} /> 학생 목록</Link><div style={{ marginTop: 25 }} className="detail-hero"><div><div className="eyebrow">학생 상세 기록</div><h1 className="heading">{student.name}</h1><p className="subheading">{student.homeroom ?? (student.grade + '학년')}{student.studentNo ? ' · ' + student.studentNo : ''}</p><div className="status-list">{student.statuses.length ? student.statuses.map((status) => <span className="pill pill-warning" key={status}>{status}</span>) : <span className="pill pill-positive"><Check size={11} /> 현재 양호</span>}</div></div><div className="detail-avatar">{student.name.slice(0, 1)}</div></div>{student.isActive !== false && <div className="metric-grid student-detail-metrics"><div className="card metric-card"><div className="metric-label">주간 상점</div><div className="metric-value success-text">+{student.weeklyPositivePoints}</div></div><div className="card metric-card"><div className="metric-label">주간 벌점</div><div className="metric-value danger-text">−{student.weeklyPenaltyPoints}</div></div><div className="card metric-card"><div className="metric-label">주간 상벌NET</div><div className="metric-value">{student.weeklyPositivePoints - student.weeklyPenaltyPoints}</div></div><div className="card metric-card"><div className="metric-label">{notice.data?.active ? '이번 달 체력훈련 확정 횟수' : '최장 연속 체력훈련 주차'}</div><div className="metric-value">{student.physicalTrainingWeeks}</div></div><div className="card metric-card"><div className="metric-label">기숙사 처분</div><div className="metric-value" style={{ fontSize: 14 }}>{student.punishment ?? '없음'}</div></div></div>}<div style={{ marginTop: 18 }}>{student.coreStudentId && <StudentHistory studentId={student.coreStudentId} />}</div><div className="detail-grid" style={{ marginTop: 18 }}><section className="card card-pad"><div className="section-row" style={{ margin: 0 }}><div><h2 className="section-title">일별 점수 이력</h2></div></div>{records.isLoading ? <div className="skeleton" style={{ height: 90, marginTop: 18 }} /> : records.isError ? <ErrorState error={records.error} retry={() => records.refetch()} /> : <div className="record-list">{(records.data ?? []).map((record) => <div className="record-row" key={record.id} data-testid={`row-record-${record.id}`}><div className="record-date">{dateLabel(record.recordedAt)}</div><div className="record-main"><div className="record-item">{record.item}</div><div className="record-meta">{record.enteredByName}{record.recordedAt > today() ? ' · 예정' : ''}{record.reflection ? ` · 반성문 ${record.reflection.status === 'SUBMITTED' ? '제출' : record.reflection.status === 'DOUBLE' ? '2배 대상' : '미제출'}` : ''}</div></div><div className={`record-points ${record.type === 'NEGATIVE' ? 'negative' : 'positive'}`}>{record.type === 'NEGATIVE' ? '-' : '+'}{record.points}<button className="btn btn-icon btn-outline" style={{ marginLeft: 8 }} onClick={() => editRecord(record)} aria-label="점수 기록 수정" data-testid={`button-edit-record-${record.id}`}><Pencil size={13} /></button><button className="btn btn-icon btn-danger" style={{ marginLeft: 6 }} onClick={() => removeRecord(record)} aria-label="점수 기록 삭제" data-testid={`button-delete-record-${record.id}`}><Trash2 size={13} /></button></div></div>)}{(records.data ?? []).length === 0 && <EmptyState title="점수 이력이 없습니다" copy="아직 등록된 생활점수가 없습니다." />}</div>}</section><section className="card card-pad"><div className="section-row" style={{ margin: 0 }}><div><h2 className="section-title">기숙사 처분</h2><p className="section-copy">사생회가 기록한 처분입니다.</p></div></div>{student.punishments.length === 0 ? <EmptyState title="처분 이력 없음" copy="등록된 기숙사 처분이 없습니다." /> : <div className="activity-list">{student.punishments.map((punishment) => <div className="activity-row" key={punishment.id} data-testid={`row-punishment-${punishment.id}`}><div className="activity-mark"><BedDouble size={15} /></div><div><div className="activity-label">{punishment.types.join(' · ')}</div><div className="record-meta">{dateLabel(punishment.startDate)} — {dateLabel(punishment.endDate)}</div></div><button className={`pill ${punishment.violated ? 'pill-negative' : 'pill-neutral'}`} onClick={() => toggleViolated(punishment)} data-testid={`button-toggle-violation-${punishment.id}`}>{punishment.violated ? '위반 기록됨' : '위반 없음'}</button></div>)}</div>}</section></div></div>;
 }
 
+function RecentPenaltyEntries({ entries, studentNames, loading, failed, retry, cancel, cancelling }: {
+  entries: RecentPenaltyEntry[];
+  studentNames: ReadonlyMap<string, string>;
+  loading: boolean;
+  failed: boolean;
+  retry: () => void;
+  cancel: (entry: RecentPenaltyEntry) => void;
+  cancelling: boolean;
+}) {
+  return <section className="card card-pad recent-penalties" aria-labelledby="recent-penalties-title" data-testid="recent-penalties">
+    <h2 className="section-title" id="recent-penalties-title">최근 벌점 입력</h2>
+    {loading ? <p className="section-copy" role="status">최근 벌점 기록을 불러오는 중입니다.</p> : failed ? (
+      <div className="recent-penalties-empty"><p className="section-copy">최근 벌점 기록을 불러오지 못했습니다.</p><button type="button" className="btn btn-outline" onClick={retry}>다시 시도</button></div>
+    ) : entries.length === 0 ? <p className="recent-penalties-empty section-copy">아직 표시할 벌점 기록이 없습니다.</p> : (
+      <table className="recent-penalties-table" aria-labelledby="recent-penalties-title">
+        <thead><tr><th scope="col">학생</th><th scope="col">항목</th><th scope="col">벌점</th><th scope="col">입력자</th><th scope="col">취소</th></tr></thead>
+        <tbody>{entries.map((entry) => <tr key={entry.id}>
+          <td>{studentNames.get(entry.coreStudentId) ?? '이름 확인 불가'}</td>
+          <td>{entry.item}</td>
+          <td><span className="pill pill-negative">−{entry.points}점</span></td>
+          <td><strong>{entry.enteredByName.trim() || '확인 불가'}</strong></td>
+          <td><button type="button" className="btn btn-outline recent-penalty-cancel" disabled={cancelling} onClick={() => cancel(entry)} aria-label={`${studentNames.get(entry.coreStudentId) ?? '학생'} · ${entry.item} 벌점 기록 취소`}>취소</button></td>
+        </tr>)}</tbody>
+      </table>
+    )}
+    <p className="section-copy">공유 계정은 계정 이름으로 표시됩니다.</p>
+  </section>;
+}
+
 function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
   const queryClient = useQueryClient();
   const notify = useContext(NoticeContext);
@@ -531,6 +562,8 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
   const selectedItem = (items.data ?? []).find((item) => String(item.id) === itemId);
   const bulk = negative && groupMode;
   const scopedStudents = (students.data ?? []).filter((student) => matchesDisciplineScope(student.grade, admin?.disciplineScope));
+  const recentStudentNames = new Map(negative ? scopedStudents.flatMap((student) => student.coreStudentId ? [[student.coreStudentId, student.name] as const] : []) : []);
+  const recentPenalties = useRecentPenaltyEntries([...recentStudentNames.keys()].sort(), negative && admin?.role === 'SEONDO' && students.isSuccess);
   const groupGrades = [...new Set(scopedStudents.map((student) => student.grade))].sort((a, b) => a - b);
   const gradeStudents = scopedStudents.filter((student) => student.grade === Number(groupGrade));
   const groupRooms = [...new Set(gradeStudents.flatMap((student) => student.homeroom ? [student.homeroom] : []))].sort();
@@ -552,6 +585,14 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
 
   const saving = create.isPending || createGroup.isPending;
 
+  const cancelRecentPenalty = (entry: RecentPenaltyEntry) => {
+    const studentName = recentStudentNames.get(entry.coreStudentId) ?? '학생';
+    if (undo.isPending || !window.confirm(`${studentName}의 ‘${entry.item}’ 벌점 ${entry.points}점 기록을 취소할까요?`)) return;
+    undo.mutate({ id: entry.id }, {
+      onSuccess: () => { void queryClient.invalidateQueries(); notify('벌점 기록을 취소했습니다.'); },
+      onError: (error) => { void recentPenalties.refetch(); notify(errText(error), 'error'); },
+    });
+  };
 
   const resetForNextStudent = () => {
     setStudentId('');
@@ -626,7 +667,7 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
         queryClient.invalidateQueries({ queryKey: getListReflectionsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getWeeklyDisciplineReportQueryKey() });
 
-        setRecentEntries((current) => [
+        if (!negative) setRecentEntries((current) => [
           { id, student: studentName, item: itemName, points: pointValue, recordedAt },
           ...current,
         ].slice(0, 6));
@@ -816,6 +857,7 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
       </form>
 
       <div>
+        {negative && <RecentPenaltyEntries entries={recentPenalties.data ?? []} studentNames={recentStudentNames} loading={recentPenalties.isLoading} failed={recentPenalties.isError} retry={() => { void recentPenalties.refetch(); }} cancel={cancelRecentPenalty} cancelling={undo.isPending} />}
         <div className="card card-pad">
           <div className="eyebrow">빠른 입력</div>
           <h2 className="section-title" style={{ marginTop: 10 }}>같은 사유로 연속 입력</h2>

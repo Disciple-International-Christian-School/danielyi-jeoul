@@ -45,3 +45,10 @@ teacher and student records. Team reports use the existing SEONDO console role.
 - [x] Verify a registered teacher can sign in and load the student selector and personal history after the callback fix. [PR #60](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/60)
 - [x] Verify the first production midnight run on November 25. The job succeeded with zero due entries.
 - [ ] Verify the first real teacher entry posts once to the student ledger on its scheduled school day. See the [development journal](DEVELOPMENT_JOURNAL.md) for the rollout evidence.
+
+## Recent manual penalties on the entry screen (December 2026)
+
+The working branch shows up to six direct penalty entries in the operator's assigned scope by save time. The table separates student, item, points, recorder, and cancellation. The recorder is the stored name, including the shared account name when applicable. Cancellation uses the existing point-record soft-delete action after confirmation. Teacher postings stay in the separate teacher report. The change uses the existing point ledger without schema or permission changes.
+
+- [x] Verify type checking, build, mobile layout, and list refresh after simulated save and undo with synthetic data.
+- [ ] Review the preview before opening or updating a pull request. Production has not been tested or changed.

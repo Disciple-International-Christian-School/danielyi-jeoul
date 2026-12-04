@@ -132,6 +132,17 @@
 .activity-list { display: grid; gap: 0; }
 .activity-row { display: flex; align-items: center; gap: 14px; padding: 15px 0; border-bottom: 1px solid hsl(var(--border)); }
 .activity-row:last-child { border-bottom: 0; }
+.recent-penalties { margin-bottom: 18px; }
+.recent-penalties-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 10px 0; }
+.recent-penalties-table th, .recent-penalties-table td { padding: 8px 4px; text-align: left; vertical-align: middle; overflow-wrap: anywhere; border-bottom: 1px solid hsl(var(--border)); }
+.recent-penalties-table th { font-size: 13px; color: hsl(var(--muted-foreground)); }
+.recent-penalties-table th:nth-child(2) { width: 28%; }
+.recent-penalties-table th:nth-child(3) { width: 54px; }
+.recent-penalties-table th:last-child { width: 52px; text-align: center; }
+.recent-penalties-table td { font-size: 14px; }
+.recent-penalties-table .pill { padding-inline: 6px; }
+.recent-penalties-table .recent-penalty-cancel { width: 100%; min-height: 44px; padding: 6px; white-space: nowrap; }
+.recent-penalties-empty { margin: 12px 0; }
 .activity-mark { width: 31px; height: 31px; border-radius: 50%; display: grid; place-items: center; background: hsl(var(--secondary)); color: hsl(var(--primary)); flex: 0 0 auto; }
 .activity-label { font-size: 12px; }
 .activity-time { color: hsl(var(--muted-foreground)); font: 10px var(--app-font-mono); margin-left: auto; }
