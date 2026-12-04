@@ -474,7 +474,7 @@ function StudentDetailPage() {
     limit: 500,
     type: recordType === 'ALL' ? undefined : recordType,
     startsOn: recordStartsOn,
-    endsOn: today(),
+    endsOn: recordPeriod === 'ALL' ? undefined : today(),
     order: recordOrder,
   } as const;
   const records = useListPointRecords(recordParams);
