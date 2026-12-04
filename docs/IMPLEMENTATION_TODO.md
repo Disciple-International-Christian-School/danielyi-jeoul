@@ -52,3 +52,7 @@ The working branch shows up to six direct penalty entries in the operator's assi
 
 - [x] Verify type checking, build, mobile layout, and list refresh after simulated save and undo with synthetic data.
 - [ ] Review the preview before opening or updating a pull request. Production has not been tested or changed.
+
+## Find a pending reflection by name
+
+On the reflection page, entering part of a student name shows pending records in the selected staff scope, including double submissions. An A or B suffix narrows the results. Staff can use the date and reason to choose the record to mark as submitted. Clearing the search restores the previous status tab.
