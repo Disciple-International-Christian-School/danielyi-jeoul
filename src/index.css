@@ -568,6 +568,7 @@ html { -webkit-text-size-adjust: 100%; }
 .inline-link { color: hsl(var(--primary)); font-weight: 700; margin-left: 14px; }
 .theme-toggle, .mobile-menu-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid hsl(var(--input)); background: hsl(var(--card)); color: hsl(var(--foreground)); border-radius: 10px; padding: 8px 12px; min-height: 44px; font-size: 14px; font-weight: 700; }
 .theme-toggle svg, .mobile-menu-toggle svg { width: 19px; height: 19px; stroke-width: 2; }
+.theme-toggle-icon { width: 44px; padding: 9px; flex: 0 0 auto; border: 0; background: transparent; }
 .theme-toggle:hover, .mobile-menu-toggle:hover { border-color: hsl(var(--primary)); }
 .mobile-menu-toggle, .sidebar-backdrop { display: none; }
 .login-theme { position: fixed; top: 20px; right: 20px; z-index: 5; }

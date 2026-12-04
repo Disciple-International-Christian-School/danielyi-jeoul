@@ -210,9 +210,10 @@ function ThemeProvider({ children }: { children: ReactNode }) {
   return <ThemeContext.Provider value={{ dark, toggle: () => setDark((value) => !value) }}>{children}</ThemeContext.Provider>;
 }
 function useTheme() { return useContext(ThemeContext); }
-function ThemeToggle({ dark, toggle }: { dark: boolean; toggle: () => void }) {
-  return <button type="button" className="theme-toggle" onClick={toggle} aria-label={dark ? '라이트 모드로 전환' : '다크 모드로 전환'} aria-pressed={dark} title={dark ? '라이트 모드' : '다크 모드'} data-testid="button-toggle-theme">
-    {dark ? <Sun size={17} /> : <Moon size={17} />}<span>{dark ? '라이트' : '다크'}</span>
+function ThemeToggle({ dark, toggle, iconOnly = false }: { dark: boolean; toggle: () => void; iconOnly?: boolean }) {
+  return <button type="button" className={`theme-toggle${iconOnly ? ' theme-toggle-icon' : ''}`} onClick={toggle} aria-label={dark ? '라이트 모드로 전환' : '다크 모드로 전환'} aria-pressed={dark} title={dark ? '라이트 모드' : '다크 모드'} data-testid="button-toggle-theme">
+    {dark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+    {!iconOnly && <span>{dark ? '라이트' : '다크'}</span>}
   </button>;
 }
 function WeeklyMeritBootstrap() {
@@ -321,7 +322,7 @@ function AppShell({ children, role }: { children: ReactNode; role: Role }) {
         <button type="button" className="mobile-menu-toggle" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={mobileMenuOpen ? '메뉴 닫기' : '메뉴 열기'} aria-expanded={mobileMenuOpen} aria-controls="app-sidebar">{mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}</button>
         <div className="mobile-brand"><span className="brand-mark">저울</span><span>다니엘의 저울</span></div>
         <div className="topbar-title">{title}</div>
-        <div className="topbar-actions"><span className="topbar-date">{new Intl.DateTimeFormat('ko-KR', { dateStyle: 'full', timeZone: 'Asia/Seoul' }).format(new Date())}</span><ThemeToggle dark={dark} toggle={toggle} /><span className="pill pill-positive" data-testid="status-health"><Gauge size={12} /> 운영 중</span></div>
+        <div className="topbar-actions"><span className="topbar-date">{new Intl.DateTimeFormat('ko-KR', { dateStyle: 'full', timeZone: 'Asia/Seoul' }).format(new Date())}</span><ThemeToggle dark={dark} toggle={toggle} iconOnly /><span className="pill pill-positive" data-testid="status-health"><Gauge size={12} /> 운영 중</span></div>
       </header>
       <div className="content page-enter">{children}<BuildVersion mobile /></div>
     </main>
