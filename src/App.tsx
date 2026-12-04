@@ -120,6 +120,7 @@ import './index.css';
 import { DashboardView } from '@/components/dashboard';
 import { selectNoticeForDay, canFinalizeDailyNotice } from '@/lib/seondo-notice-day';
 import { isDoubleReflection, reflectionMatchesFilter, type ReflectionListFilter } from '@/lib/reflection-queue';
+import { SCHOOL_LEVELS, schoolLevelForGrade } from '@/lib/school-level';
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -438,7 +439,7 @@ function StudentsPage() {
         const gradeStudents = rows.filter(student => student.grade === grade).sort((a, b) =>
           (a.homeroom ?? '').localeCompare(b.homeroom ?? '', 'ko') || a.name.localeCompare(b.name, 'ko'));
         return <section key={grade} className="card roster-grade" aria-label={grade + '학년'}>
-          <h3>{grade}학년 <span className="muted">{gradeStudents.length}명</span></h3>
+          <h3>{schoolLevelForGrade(grade)?.label} {grade}학년 <span className="muted">{gradeStudents.length}명</span></h3>
           <ul>{gradeStudents.map(student => <li key={student.id}>
             <Link href={'/students/' + (student.coreStudentId ?? student.id)} data-testid={'link-student-' + student.id}>
               <span>{student.name}</span><span className="muted">{student.homeroom}</span>
@@ -897,7 +898,7 @@ function ReflectionsPage() {
     const view = new URLSearchParams(window.location.search).get('view');
     return view === 'TODAY' || view === 'MISSING' || view === 'DOUBLE' || view === 'SUBMITTED' ? view : 'ALL';
   });
-  const [scopeFilter, setScopeFilter] = useState<DisciplineScope>(admin?.disciplineScope ?? 'ALL');
+  const [levelFilter, setLevelFilter] = useState<'ALL' | (typeof SCHOOL_LEVELS)[number]['id']>('ALL');
   const reflections = useListReflections();
   const update = useUpdateReflection();
 
@@ -908,19 +909,12 @@ function ReflectionsPage() {
     ['ALL', '전체 기록'], ['TODAY', '오늘 대상'], ['MISSING', '미제출 전체'],
     ['DOUBLE', '2배 제출 대상'], ['SUBMITTED', '제출 완료'],
   ];
-  const scopeLabels: Array<[DisciplineScope, string]> = [
-    ['ALL', '전체 학년'],
-    ['ELEMENTARY', '초등 G1–6'],
-    ['MIDDLE', '중등 G7–8'],
-    ['HIGH', '고등 G9–12'],
-  ];
-  const allowedScopeLabels = admin?.disciplineScope === 'ALL'
-    ? scopeLabels
-    : scopeLabels.filter(([value]) => value === admin?.disciplineScope);
-
+  const staffScope = admin?.disciplineScope;
+  const levelOptions = SCHOOL_LEVELS.filter(level => level.grades.some(grade => matchesDisciplineScope(grade, staffScope)));
   const scopedReflections = (reflections.data ?? []).filter((reflection) =>
-    matchesDisciplineScope(reflection.grade, admin?.disciplineScope)
-    && (scopeFilter === 'ALL' || reflection.assignedScope === scopeFilter)
+    matchesDisciplineScope(reflection.grade, staffScope)
+    && (!staffScope || staffScope === 'ALL' || reflection.assignedScope === staffScope)
+    && (levelFilter === 'ALL' || schoolLevelForGrade(reflection.grade)?.id === levelFilter)
   );
   const isManagedToday = Boolean(notice.data?.managed_date);
   const queueCounts = Object.fromEntries(filterLabels.map(([value]) => [
@@ -948,14 +942,15 @@ function ReflectionsPage() {
     <div className="card card-pad" style={{ marginTop: 30 }}>
       <div className="section-row" style={{ marginTop: 0 }}>
         <div>
-          <div className="eyebrow">담당 범위</div>
+          <div className="eyebrow">학년 구분</div>
           <div className="tab-row" style={{ marginTop: 10 }}>
-            {allowedScopeLabels.map(([value, label]) => <button
-              key={value}
-              className={'tab ' + (scopeFilter === value ? 'active' : '')}
-              onClick={() => setScopeFilter(value)}
-              data-testid={'button-reflection-scope-' + value.toLowerCase()}
-            >{label}</button>)}
+            <button className={'tab ' + (levelFilter === 'ALL' ? 'active' : '')} onClick={() => setLevelFilter('ALL')} data-testid="button-reflection-scope-all">전체 학년</button>
+            {levelOptions.map(level => <button
+              key={level.id}
+              className={'tab ' + (levelFilter === level.id ? 'active' : '')}
+              onClick={() => setLevelFilter(level.id)}
+              data-testid={'button-reflection-scope-' + level.id.toLowerCase()}
+            >{level.label} G{level.grades[0]}–{level.grades[level.grades.length - 1]}</button>)}
           </div>
         </div>
         {admin?.isLead && <span className="pill pill-positive">선도부장 · 전체 조회</span>}
@@ -971,12 +966,12 @@ function ReflectionsPage() {
       </div>
       <p className="record-meta" style={{ marginTop: 10 }} data-testid="reflection-filter-explanation">{filterDescription[filter]}</p>
 
-      {rows.length === 0 ? <EmptyState title="해당 반성문이 없습니다" copy="선택한 담당 범위와 상태에 맞는 반성문이 없습니다." /> : <div className="table-wrap reflections-table-wrap">
+      {rows.length === 0 ? <EmptyState title="해당 반성문이 없습니다" copy="선택한 학년 구분과 상태에 맞는 반성문이 없습니다." /> : <div className="table-wrap reflections-table-wrap">
         <table className="data-table reflections-table">
           <colgroup><col className="reflection-col-student" /><col className="reflection-col-reason" /><col className="reflection-col-points" /><col className="reflection-col-pages" /><col className="reflection-col-date" /><col className="reflection-col-deadline" /><col className="reflection-col-status" /><col className="reflection-col-action" /></colgroup>
-          <thead><tr><th>학생 · 담당</th><th>벌점 항목</th><th>벌점</th><th>페이지</th><th>발생일</th><th>제출기한</th><th>상태</th><th>조치</th></tr></thead>
+          <thead><tr><th>학생 · 학년</th><th>벌점 항목</th><th>벌점</th><th>페이지</th><th>발생일</th><th>제출기한</th><th>상태</th><th>조치</th></tr></thead>
           <tbody>{rows.map((reflection) => <tr key={reflection.id} data-testid={'row-reflection-' + reflection.id}>
-            <td><div className="reflection-identity"><Link className="table-link" href={'/students/' + reflection.coreStudentId} data-testid={'link-reflection-student-' + reflection.id}>{reflection.studentName}</Link><span className="reflection-grade">G{reflection.grade} · {reflection.assignedScope === 'ELEMENTARY' ? '초등' : reflection.assignedScope === 'MIDDLE' ? '중등' : '고등'}</span></div></td>
+            <td><div className="reflection-identity"><Link className="table-link" href={'/students/' + reflection.coreStudentId} data-testid={'link-reflection-student-' + reflection.id}>{reflection.studentName}</Link><span className="reflection-grade">{schoolLevelForGrade(reflection.grade)?.label} {reflection.grade}학년</span></div></td>
             <td><span className="reflection-reason" title={reflection.item}>{reflection.item}</span></td>
             <td className="weight-number danger-text reflection-numeric">{reflection.points}</td>
             <td className="reflection-numeric">{reflection.reflectionPages === null ? '—' : reflection.reflectionPages * (isDoubleReflection(reflection) ? 2 : 1)}</td>
