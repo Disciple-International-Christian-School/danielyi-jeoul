@@ -2,6 +2,13 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-04 — Group merits and point-history filters
+
+- The point-entry form now supports atomic group merits as well as group demerits. The server rechecks the current grade or homeroom roster, applies the administrator's discipline scope, and derives one idempotent request per student. Production migration `20261204002947_group_merit_entry` added the authenticated RPC without changing the existing demerit-only entry point.
+- A student's daily point history can be filtered to merits, demerits, or both; limited to the latest 7, 30, or 90 days or the full period; and ordered newest or oldest first.
+- Browser tab favicon PR #64 and the icon-only console theme toggle PR #65 were merged to `main`. The login and teacher-portal theme controls remain unchanged.
+- Verification covered a rolled-back production-schema rehearsal, a post-migration synthetic retry test, function privileges, migration-ledger checks, documentation checks, TypeScript, and a production build. The frontend deployment is verified separately after the feature PR merges.
+
 ## 2026-11-25 — Teacher dashboard and point entry
 
 - The Teacher Dashboard shows today's entries, entries awaiting posting, unsubmitted reflections for assigned classes, and recent activity.

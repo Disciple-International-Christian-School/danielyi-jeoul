@@ -6,6 +6,12 @@
 
 A living engineering record, begun September 25, 2026. It preserves context, discoveries, decisions, implementation, verification, and next steps for school reporting and retrospective use. Student names, PINs, and original rosters do not belong here. Historical checkpoints and repeated section numbers are retained; later entries supersede earlier transitional states.
 
+## 2026-12-04 — Group merit entry and history controls
+
+The existing group-debit workflow only accepted demerits even though the single-record path supported both point types. Migration `20261204002947_group_merit_entry` adds one scope-checked, roster-checked and idempotent group RPC for merits and demerits while retaining the old demerit-only RPC for compatibility. A production-schema transaction created synthetic merit rows, retried the same request without duplicates, confirmed no reflection creation, and rolled back. The same regression passed after migration application; the synthetic-row count remained zero. Anonymous execution is denied, authenticated execution is granted, and the function remains security-invoker with an empty search path.
+
+The student detail history now sends type, date-window and order filters to the point-record read path. Operators can choose merits, demerits or both; 7, 30, 90 days or all available history; and ascending or descending occurrence dates. The browser favicon and console-only icon theme control were separately merged through PRs #64 and #65.
+
 ## 0. When the problem changed
 The first goal was practical: replace paper demerit sheets, track reflections and residential-life sanctions, and find weekly follow-up targets. As requirements grew, each school app defined the same student differently. Establishing one student identity across discipline, Study Planner, computer-lab, and assessment systems became the central integration problem.
 

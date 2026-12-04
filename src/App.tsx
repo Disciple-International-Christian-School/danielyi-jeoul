@@ -77,7 +77,7 @@ import {
   useCreateDepartmentWithMeritRule,
   useCreatePointItem,
   useCreatePointRecord,
-  useCreateGroupPenalty,
+  useCreateGroupPoint,
   useCreatePunishment,
   useDeletePointItem,
   useDeletePointRecord,
@@ -118,6 +118,7 @@ import './index.css';
 import { DashboardView } from '@/components/dashboard';
 import { selectNoticeForDay, canFinalizeDailyNotice } from '@/lib/seondo-notice-day';
 import { isDoubleReflection, reflectionMatchesFilter, type ReflectionListFilter } from '@/lib/reflection-queue';
+import { shiftDate } from '@/lib/history';
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -464,7 +465,19 @@ function StudentDetailPage() {
   }, [studentRef]);
   const queryClient = useQueryClient();
   const detail = useGetStudent(studentRef);
-  const records = useListPointRecords({ studentRef, limit: 100 });
+  const [recordType, setRecordType] = useState<'ALL' | 'POSITIVE' | 'NEGATIVE'>('ALL');
+  const [recordPeriod, setRecordPeriod] = useState<'ALL' | '7D' | '30D' | '90D'>('30D');
+  const [recordOrder, setRecordOrder] = useState<'DESC' | 'ASC'>('DESC');
+  const recordStartsOn = recordPeriod === 'ALL' ? undefined : shiftDate(today(), -({ '7D': 6, '30D': 29, '90D': 89 }[recordPeriod]));
+  const recordParams = {
+    studentRef,
+    limit: 500,
+    type: recordType === 'ALL' ? undefined : recordType,
+    startsOn: recordStartsOn,
+    endsOn: recordPeriod === 'ALL' ? undefined : today(),
+    order: recordOrder,
+  } as const;
+  const records = useListPointRecords(recordParams);
   const deleteRecord = useDeletePointRecord();
   const updateRecord = useUpdatePointRecord();
   const setViolation = useSetPunishmentViolation();
@@ -479,7 +492,7 @@ function StudentDetailPage() {
     queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListReflectionsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getWeeklyDisciplineReportQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListPointRecordsQueryKey({ studentRef, limit: 100 }) });
+    queryClient.invalidateQueries({ queryKey: getListPointRecordsQueryKey(recordParams) });
   };
   const removeRecord = (record: PointRecord) => { if (window.confirm('이 점수 기록을 삭제할까요?')) deleteRecord.mutate({ id: record.id }, { onSuccess: () => { refreshDetail(); notify('점수 기록을 삭제했습니다.'); }, onError: (error) => notify(errText(error), 'error') }); };
   const editRecord = (record: PointRecord) => {
@@ -488,7 +501,7 @@ function StudentDetailPage() {
     updateRecord.mutate({ id: record.id, data: { points: Number(nextPoints), item: record.item, recordedAt: record.recordedAt, enteredByName: record.enteredByName, reflectionSubmitted: record.reflection?.submitted ?? null } }, { onSuccess: () => { refreshDetail(); notify('점수 기록을 수정했습니다.'); }, onError: (error) => notify(errText(error), 'error') });
   };
   const toggleViolated = (punishment: Punishment) => setViolation.mutate({ id: punishment.id, violated: !punishment.violated }, { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetStudentQueryKey(studentRef) }), onError: (error) => notify(errText(error), 'error') });
-  return <div><Link href="/students" className="btn btn-outline" data-testid="link-back-students"><ChevronLeft size={15} /> 학생 목록</Link><div style={{ marginTop: 25 }} className="detail-hero"><div><div className="eyebrow">학생 상세 기록</div><h1 className="heading">{student.name}</h1><p className="subheading">{student.homeroom ?? (student.grade + '학년')}{student.studentNo ? ' · ' + student.studentNo : ''}</p><div className="status-list">{student.statuses.length ? student.statuses.map((status) => <span className="pill pill-warning" key={status}>{status}</span>) : <span className="pill pill-positive"><Check size={11} /> 현재 양호</span>}</div></div><div className="detail-avatar">{student.name.slice(0, 1)}</div></div>{student.isActive !== false && <div className="metric-grid student-detail-metrics"><div className="card metric-card"><div className="metric-label">주간 상점</div><div className="metric-value success-text">+{student.weeklyPositivePoints}</div></div><div className="card metric-card"><div className="metric-label">주간 벌점</div><div className="metric-value danger-text">−{student.weeklyPenaltyPoints}</div></div><div className="card metric-card"><div className="metric-label">주간 상벌NET</div><div className="metric-value">{student.weeklyPositivePoints - student.weeklyPenaltyPoints}</div></div><div className="card metric-card"><div className="metric-label">{notice.data?.active ? '이번 달 체력훈련 확정 횟수' : '최장 연속 체력훈련 주차'}</div><div className="metric-value">{student.physicalTrainingWeeks}</div></div><div className="card metric-card"><div className="metric-label">기숙사 처분</div><div className="metric-value" style={{ fontSize: 14 }}>{student.punishment ?? '없음'}</div></div></div>}<div style={{ marginTop: 18 }}>{student.coreStudentId && <StudentHistory studentId={student.coreStudentId} />}</div><div className="detail-grid" style={{ marginTop: 18 }}><section className="card card-pad"><div className="section-row" style={{ margin: 0 }}><div><h2 className="section-title">일별 점수 이력</h2></div></div>{records.isLoading ? <div className="skeleton" style={{ height: 90, marginTop: 18 }} /> : records.isError ? <ErrorState error={records.error} retry={() => records.refetch()} /> : <div className="record-list">{(records.data ?? []).map((record) => <div className="record-row" key={record.id} data-testid={`row-record-${record.id}`}><div className="record-date">{dateLabel(record.recordedAt)}</div><div className="record-main"><div className="record-item">{record.item}</div><div className="record-meta">{record.enteredByName}{record.recordedAt > today() ? ' · 예정' : ''}{record.reflection ? ` · 반성문 ${record.reflection.status === 'SUBMITTED' ? '제출' : record.reflection.status === 'DOUBLE' ? '2배 대상' : '미제출'}` : ''}</div></div><div className={`record-points ${record.type === 'NEGATIVE' ? 'negative' : 'positive'}`}>{record.type === 'NEGATIVE' ? '-' : '+'}{record.points}<button className="btn btn-icon btn-outline" style={{ marginLeft: 8 }} onClick={() => editRecord(record)} aria-label="점수 기록 수정" data-testid={`button-edit-record-${record.id}`}><Pencil size={13} /></button><button className="btn btn-icon btn-danger" style={{ marginLeft: 6 }} onClick={() => removeRecord(record)} aria-label="점수 기록 삭제" data-testid={`button-delete-record-${record.id}`}><Trash2 size={13} /></button></div></div>)}{(records.data ?? []).length === 0 && <EmptyState title="점수 이력이 없습니다" copy="아직 등록된 생활점수가 없습니다." />}</div>}</section><section className="card card-pad"><div className="section-row" style={{ margin: 0 }}><div><h2 className="section-title">기숙사 처분</h2><p className="section-copy">사생회가 기록한 처분입니다.</p></div></div>{student.punishments.length === 0 ? <EmptyState title="처분 이력 없음" copy="등록된 기숙사 처분이 없습니다." /> : <div className="activity-list">{student.punishments.map((punishment) => <div className="activity-row" key={punishment.id} data-testid={`row-punishment-${punishment.id}`}><div className="activity-mark"><BedDouble size={15} /></div><div><div className="activity-label">{punishment.types.join(' · ')}</div><div className="record-meta">{dateLabel(punishment.startDate)} — {dateLabel(punishment.endDate)}</div></div><button className={`pill ${punishment.violated ? 'pill-negative' : 'pill-neutral'}`} onClick={() => toggleViolated(punishment)} data-testid={`button-toggle-violation-${punishment.id}`}>{punishment.violated ? '위반 기록됨' : '위반 없음'}</button></div>)}</div>}</section></div></div>;
+  return <div><Link href="/students" className="btn btn-outline" data-testid="link-back-students"><ChevronLeft size={15} /> 학생 목록</Link><div style={{ marginTop: 25 }} className="detail-hero"><div><div className="eyebrow">학생 상세 기록</div><h1 className="heading">{student.name}</h1><p className="subheading">{student.homeroom ?? (student.grade + '학년')}{student.studentNo ? ' · ' + student.studentNo : ''}</p><div className="status-list">{student.statuses.length ? student.statuses.map((status) => <span className="pill pill-warning" key={status}>{status}</span>) : <span className="pill pill-positive"><Check size={11} /> 현재 양호</span>}</div></div><div className="detail-avatar">{student.name.slice(0, 1)}</div></div>{student.isActive !== false && <div className="metric-grid student-detail-metrics"><div className="card metric-card"><div className="metric-label">주간 상점</div><div className="metric-value success-text">+{student.weeklyPositivePoints}</div></div><div className="card metric-card"><div className="metric-label">주간 벌점</div><div className="metric-value danger-text">−{student.weeklyPenaltyPoints}</div></div><div className="card metric-card"><div className="metric-label">주간 상벌NET</div><div className="metric-value">{student.weeklyPositivePoints - student.weeklyPenaltyPoints}</div></div><div className="card metric-card"><div className="metric-label">{notice.data?.active ? '이번 달 체력훈련 확정 횟수' : '최장 연속 체력훈련 주차'}</div><div className="metric-value">{student.physicalTrainingWeeks}</div></div><div className="card metric-card"><div className="metric-label">기숙사 처분</div><div className="metric-value" style={{ fontSize: 14 }}>{student.punishment ?? '없음'}</div></div></div>}<div style={{ marginTop: 18 }}>{student.coreStudentId && <StudentHistory studentId={student.coreStudentId} />}</div><div className="detail-grid" style={{ marginTop: 18 }}><section className="card card-pad"><div className="section-row" style={{ margin: 0 }}><div><h2 className="section-title">일별 점수 이력</h2><p className="section-copy">구분과 기간을 선택하고 발생일 순서를 바꿀 수 있습니다.</p></div></div><div className="record-history-controls"><select className="select" aria-label="점수 구분" value={recordType} onChange={(event) => setRecordType(event.target.value as typeof recordType)} data-testid="select-record-type"><option value="ALL">상점·벌점 전체</option><option value="POSITIVE">상점만</option><option value="NEGATIVE">벌점만</option></select><select className="select" aria-label="조회 기간" value={recordPeriod} onChange={(event) => setRecordPeriod(event.target.value as typeof recordPeriod)} data-testid="select-record-period"><option value="7D">최근 7일</option><option value="30D">최근 30일</option><option value="90D">최근 90일</option><option value="ALL">전체 기간</option></select><select className="select" aria-label="발생일 정렬" value={recordOrder} onChange={(event) => setRecordOrder(event.target.value as typeof recordOrder)} data-testid="select-record-order"><option value="DESC">최신순</option><option value="ASC">오래된순</option></select></div>{records.isLoading ? <div className="skeleton" style={{ height: 90, marginTop: 18 }} /> : records.isError ? <ErrorState error={records.error} retry={() => records.refetch()} /> : <div className="record-list">{(records.data ?? []).map((record) => <div className="record-row" key={record.id} data-testid={`row-record-${record.id}`}><div className="record-date">{dateLabel(record.recordedAt)}</div><div className="record-main"><div className="record-item">{record.item}</div><div className="record-meta">{record.enteredByName}{record.recordedAt > today() ? ' · 예정' : ''}{record.reflection ? ` · 반성문 ${record.reflection.status === 'SUBMITTED' ? '제출' : record.reflection.status === 'DOUBLE' ? '2배 대상' : '미제출'}` : ''}</div></div><div className={`record-points ${record.type === 'NEGATIVE' ? 'negative' : 'positive'}`}>{record.type === 'NEGATIVE' ? '-' : '+'}{record.points}<button className="btn btn-icon btn-outline" style={{ marginLeft: 8 }} onClick={() => editRecord(record)} aria-label="점수 기록 수정" data-testid={`button-edit-record-${record.id}`}><Pencil size={13} /></button><button className="btn btn-icon btn-danger" style={{ marginLeft: 6 }} onClick={() => removeRecord(record)} aria-label="점수 기록 삭제" data-testid={`button-delete-record-${record.id}`}><Trash2 size={13} /></button></div></div>)}{(records.data ?? []).length === 0 && <EmptyState title="조건에 맞는 점수 이력이 없습니다" copy="구분 또는 조회 기간을 바꿔 확인하세요." />}</div>}</section><section className="card card-pad"><div className="section-row" style={{ margin: 0 }}><div><h2 className="section-title">기숙사 처분</h2><p className="section-copy">사생회가 기록한 처분입니다.</p></div></div>{student.punishments.length === 0 ? <EmptyState title="처분 이력 없음" copy="등록된 기숙사 처분이 없습니다." /> : <div className="activity-list">{student.punishments.map((punishment) => <div className="activity-row" key={punishment.id} data-testid={`row-punishment-${punishment.id}`}><div className="activity-mark"><BedDouble size={15} /></div><div><div className="activity-label">{punishment.types.join(' · ')}</div><div className="record-meta">{dateLabel(punishment.startDate)} — {dateLabel(punishment.endDate)}</div></div><button className={`pill ${punishment.violated ? 'pill-negative' : 'pill-neutral'}`} onClick={() => toggleViolated(punishment)} data-testid={`button-toggle-violation-${punishment.id}`}>{punishment.violated ? '위반 기록됨' : '위반 없음'}</button></div>)}</div>}</section></div></div>;
 }
 
 function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
@@ -498,7 +511,7 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
   const students = useListStudents();
   const items = useListPointItems({ type, includeInactive: false });
   const create = useCreatePointRecord();
-  const createGroup = useCreateGroupPenalty();
+  const createGroup = useCreateGroupPoint();
   const undo = useDeletePointRecord();
   const requestRef = useRef<{ fingerprint: string; id: string } | null>(null);
   const savingRef = useRef(false);
@@ -529,7 +542,7 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
 
   const selectedStudent = (students.data ?? []).find((student) => String(student.id) === studentId);
   const selectedItem = (items.data ?? []).find((item) => String(item.id) === itemId);
-  const bulk = negative && groupMode;
+  const bulk = groupMode;
   const scopedStudents = (students.data ?? []).filter((student) => matchesDisciplineScope(student.grade, admin?.disciplineScope));
   const groupGrades = [...new Set(scopedStudents.map((student) => student.grade))].sort((a, b) => a - b);
   const gradeStudents = scopedStudents.filter((student) => student.grade === Number(groupGrade));
@@ -578,13 +591,13 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
       const groupLabel = groupRoom || `G${groupGrade} 전체`;
       const fingerprint = JSON.stringify([groupGrade, groupRoom, groupIds, itemName, pointValue, recordedAt]);
       if (requestRef.current?.fingerprint !== fingerprint) {
-        if (!window.confirm(`${groupLabel} ${groupIds.length}명에게 ‘${itemName}’ 벌점 ${pointValue}점을 기록할까요?`)) return;
+        if (!window.confirm(`${groupLabel} ${groupIds.length}명에게 ‘${itemName}’ ${negative ? '벌점' : '상점'} ${pointValue}점을 기록할까요?`)) return;
         requestRef.current = { fingerprint, id: crypto.randomUUID() };
       }
       savingRef.current = true;
       createGroup.mutate({
         grade: Number(groupGrade), homeroom: groupRoom || null, studentIds: groupIds,
-        item: itemName, points: pointValue, recordedAt, requestId: requestRef.current.id,
+        type, item: itemName, points: pointValue, recordedAt, requestId: requestRef.current.id,
       }, {
         onSuccess: (count) => {
           requestRef.current = null;
@@ -592,7 +605,7 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
           setGroupGrade('');
           setGroupRoom('');
           if (!continuousMode) { setItemId(''); setCustomItem(''); setPoints(''); }
-          notify(`${groupLabel} · ${count}명 벌점 기록 완료`);
+          notify(`${groupLabel} · ${count}명 ${negative ? '벌점' : '상점'} 기록 완료`);
         },
         onError: (error) => notify(errText(error), 'error'),
         onSettled: () => { savingRef.current = false; },
@@ -675,12 +688,12 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
         </div>
 
         <div className="form-grid" style={{ marginTop: 25 }}>
-          {negative && <label className="check-row field full">
+          <label className="check-row field full">
             <input type="checkbox" checked={groupMode} disabled={saving} onChange={(event) => {
               setGroupMode(event.target.checked);
               setReflectionSubmitted(false);
-            }} /> 단체 벌점
-          </label>}
+            }} /> 단체 {negative ? '벌점' : '상점'}
+          </label>
           {bulk ? <>
             <div className="field">
               <label htmlFor="entry-group-grade">학년</label>
@@ -810,7 +823,7 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
 
         <div className="modal-actions">
           <button className="btn btn-primary" disabled={saving || !entryPoints || (!selectedItem && !customItem.trim()) || (bulk ? !groupReady : !selectedStudent?.coreStudentId)} data-testid="button-submit-point">
-            {saving ? '저장 중' : bulk ? '단체 벌점 기록' : (negative ? '벌점' : '상점') + ' 기록 + 다음 학생'}
+            {saving ? '저장 중' : bulk ? `단체 ${negative ? '벌점' : '상점'} 기록` : (negative ? '벌점' : '상점') + ' 기록 + 다음 학생'}
           </button>
         </div>
       </form>

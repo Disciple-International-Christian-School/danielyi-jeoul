@@ -547,6 +547,12 @@
       "name": "same_day_merit_offsets",
       "status": "TRACKED",
       "file": "supabase/migrations/20261130101311_same_day_merit_offsets.sql"
+    },
+    {
+      "version": "20261204002947",
+      "name": "group_merit_entry",
+      "status": "TRACKED",
+      "file": "supabase/migrations/20261204002947_group_merit_entry.sql"
     }
   ]
 }

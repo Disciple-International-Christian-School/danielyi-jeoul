@@ -1024,7 +1024,15 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
 export const getGetDashboardQueryKey = () => ['dashboard'] as const;
 export const getListStudentsQueryKey = () => ['students'] as const;
 export const getGetStudentQueryKey = (studentRef: string) => ['students', studentRef] as const;
-export const getListPointRecordsQueryKey = (params: { studentRef: string; limit?: number }) =>
+export type PointRecordListParams = {
+  studentRef: string;
+  limit?: number;
+  type?: PointType;
+  startsOn?: string;
+  endsOn?: string;
+  order?: 'ASC' | 'DESC';
+};
+export const getListPointRecordsQueryKey = (params: PointRecordListParams) =>
   ['point-records', params] as const;
 export const getListPointItemsQueryKey = (params?: { type?: PointType; includeInactive?: boolean }) =>
   ['point-items', params ?? {}] as const;
@@ -1133,7 +1141,7 @@ export function useGetStudent(studentRef: string) {
   });
 }
 
-export function useListPointRecords(params: { studentRef: string; limit?: number }) {
+export function useListPointRecords(params: PointRecordListParams) {
   return useQuery({
     queryKey: getListPointRecordsQueryKey(params),
     queryFn: async (): Promise<PointRecord[]> => {
@@ -1143,9 +1151,14 @@ export function useListPointRecords(params: { studentRef: string; limit?: number
         ? query.eq('student_id', Number(params.studentRef))
         : query.eq('core_student_id', params.studentRef);
 
+      if (params.type) query = query.eq('type', params.type);
+      if (params.startsOn) query = query.gte('recorded_at', params.startsOn);
+      if (params.endsOn) query = query.lte('recorded_at', params.endsOn);
+
       const rows = unwrap<PointRecordRow[]>(
         await query
-          .order('recorded_at', { ascending: false })
+          .order('recorded_at', { ascending: params.order === 'ASC' })
+          .order('id', { ascending: params.order === 'ASC' })
           .limit(params.limit ?? 100),
       );
       return rows.map(mapPointRecord);
@@ -1820,17 +1833,18 @@ export function useCreatePointRecord() {
   });
 }
 
-export function useCreateGroupPenalty() {
+export function useCreateGroupPoint() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: {
       grade: number; homeroom: string | null; studentIds: string[];
-      item: string; points: number; recordedAt: string; requestId: string;
+      type: PointType; item: string; points: number; recordedAt: string; requestId: string;
     }) => {
-      const { data: count, error } = await supabase.rpc('create_group_penalty_once', {
+      const { data: count, error } = await supabase.rpc('create_group_point_once', {
         p_grade: data.grade,
         p_homeroom: data.homeroom,
         p_student_ids: data.studentIds,
+        p_type: data.type,
         p_item: data.item,
         p_points: data.points,
         p_recorded_at: data.recordedAt,
