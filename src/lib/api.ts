@@ -121,6 +121,14 @@ export interface PointRecord {
   reflection: PointRecordReflection | null;
 }
 
+export interface RecentPenaltyEntry {
+  id: number;
+  coreStudentId: string;
+  item: string;
+  points: number;
+  enteredByName: string;
+}
+
 export interface Reflection {
   id: number;
   pointRecordId: number;
@@ -1034,6 +1042,7 @@ export type PointRecordListParams = {
 };
 export const getListPointRecordsQueryKey = (params: PointRecordListParams) =>
   ['point-records', params] as const;
+const recentPenaltyEntriesKey = ['recent-penalty-entries'] as const;
 export const getListPointItemsQueryKey = (params?: { type?: PointType; includeInactive?: boolean }) =>
   ['point-items', params ?? {}] as const;
 export const getListReflectionsQueryKey = () => ['reflections'] as const;
@@ -1164,6 +1173,44 @@ export function useListPointRecords(params: PointRecordListParams) {
       return rows.map(mapPointRecord);
     },
     enabled: params.studentRef.length > 0,
+  });
+}
+
+const RECENT_PENALTY_LIMIT = 6;
+
+export function useRecentPenaltyEntries(studentIds: string[], enabled: boolean) {
+  return useQuery({
+    queryKey: [...recentPenaltyEntriesKey, studentIds],
+    enabled,
+    refetchInterval: 60_000,
+    queryFn: async ({ signal }): Promise<RecentPenaltyEntry[]> => {
+      // Use the same roster as the input page. Batch IDs to keep request URLs bounded.
+      const batches = [];
+      for (let i = 0; i < studentIds.length; i += 100) batches.push(studentIds.slice(i, i + 100));
+      const results = await Promise.all(batches.map(async (ids) => unwrap(await supabase
+        .from('point_records')
+        .select('id,core_student_id,item,points,entered_by_name,created_at')
+        .eq('type', 'NEGATIVE')
+        .eq('source_type', 'MANUAL')
+        .is('deleted_at', null)
+        .is('superseded_by_import_id', null)
+        .in('core_student_id', ids)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(RECENT_PENALTY_LIMIT)
+        .abortSignal(signal))));
+
+      return results.flat()
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id)
+        .slice(0, RECENT_PENALTY_LIMIT)
+        .map((row) => ({
+          id: row.id,
+          coreStudentId: row.core_student_id,
+          item: row.item,
+          points: row.points,
+          enteredByName: row.entered_by_name,
+        }));
+    },
   });
 }
 
@@ -1824,10 +1871,11 @@ export function useCreatePointRecord() {
       if (error) throw new Error(error.message);
       return id as number;
     },
-    onSuccess: async () => {
+    onSuccess: async (_id, { data }) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['seondo-notice'] }),
         queryClient.invalidateQueries({ queryKey: getListReflectionsQueryKey() }),
+        data.type === 'NEGATIVE' && queryClient.invalidateQueries({ queryKey: recentPenaltyEntriesKey }),
       ]);
     },
   });
@@ -1857,6 +1905,7 @@ export function useCreateGroupPoint() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['seondo-notice'] }),
         queryClient.invalidateQueries({ queryKey: getListReflectionsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: recentPenaltyEntriesKey }),
       ]);
     },
   });
@@ -1880,6 +1929,7 @@ export function useUpdatePointRecord() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['seondo-notice'] }),
         queryClient.invalidateQueries({ queryKey: getListReflectionsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: recentPenaltyEntriesKey }),
       ]);
     },
   });
@@ -1889,13 +1939,15 @@ export function useDeletePointRecord() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id }: { id: number }) => {
-      const { error } = await supabase.from('point_records').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+      const { data, error } = await supabase.from('point_records').update({ deleted_at: new Date().toISOString() }).eq('id', id).is('deleted_at', null).select('id').maybeSingle();
       if (error) throw new Error(error.message);
+      if (!data) throw new Error('이미 취소되었거나 취소할 수 없는 기록입니다.');
     },
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['seondo-notice'] }),
         queryClient.invalidateQueries({ queryKey: getListReflectionsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: recentPenaltyEntriesKey }),
       ]);
     },
   });
