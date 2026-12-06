@@ -1,4 +1,13 @@
 -- Proposed discipline migration. Promote with the live version at rollout.
+-- An active personal profile grants access through the existing admin role helpers.
+-- Validate existing rows too, so an already misissued account requires review before rollout.
+alter table public.admins add constraint admins_no_active_computer_identity check (
+  not is_active or (
+    lower(btrim(login_id)) not in ('computer-monitor', 'comroom')
+    and regexp_replace(display_name, '[[:space:]]+', '', 'g') not in ('컴감', '컴퓨터감독')
+  )
+);
+
 create table public.computer_supervisors (
   id integer primary key default 1 check (id = 1),
   user_id uuid not null unique references auth.users(id) on delete cascade,
@@ -16,12 +25,31 @@ create policy supervisor_profile_read on public.computer_supervisors for select 
 create policy supervisor_profile_manage on public.computer_supervisors for update to authenticated
   using ((select private.current_admin_is_lead())) with check ((select private.current_admin_is_lead()));
 
+-- The Auth user owns exactly one kind of console profile, regardless of its display name.
+create function private.enforce_computer_role_separation() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0));
+  if tg_table_name = 'admins' then
+    if exists (select from public.computer_supervisors where user_id = new.user_id) then
+      raise exception '컴감 계정에는 일반 관리자 역할을 부여할 수 없습니다.' using errcode='23514';
+    end if;
+  elsif exists (select from public.admins where user_id = new.user_id) then
+    raise exception '일반 관리자 계정에는 컴감 역할을 부여할 수 없습니다.' using errcode='23514';
+  end if;
+  return new;
+end $$;
+revoke all on function private.enforce_computer_role_separation() from public, anon, authenticated;
+create trigger separate_computer_role before insert or update of user_id on public.admins
+  for each row execute function private.enforce_computer_role_separation();
+create trigger separate_admin_role before insert or update of user_id on public.computer_supervisors
+  for each row execute function private.enforce_computer_role_separation();
+
 create function public.register_computer_supervisor(p_user_id uuid) returns integer
 language plpgsql security definer set search_path = '' as $$
 begin
   if private.current_admin_is_lead() is not true then raise exception '선도부장 권한이 필요합니다.' using errcode='42501'; end if;
-  if not exists (select from auth.users where id = p_user_id and email = 'computer-monitor@scale.dics.kr')
-    or exists (select from public.admins where user_id = p_user_id) then
+  if not exists (select from auth.users where id = p_user_id and email = 'computer-monitor@scale.dics.kr') then
     raise exception '컴감 전용 Auth 계정이 필요합니다.';
   end if;
   insert into public.computer_supervisors (user_id) values (p_user_id);

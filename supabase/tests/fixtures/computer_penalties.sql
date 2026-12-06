@@ -1,5 +1,6 @@
 -- Extend the disposable teacher fixture with the production-facing roster projection and ledger constraints.
 alter table auth.users add column email text unique;
+alter table public.admins add column login_id text not null, add column display_name text not null;
 create view public.v_core_current_students as
   select core_student_id as student_id, name, grade, homeroom from public.students;
 alter table public.point_records

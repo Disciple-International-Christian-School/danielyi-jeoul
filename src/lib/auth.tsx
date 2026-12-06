@@ -4,6 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 
+import { computerLoginId } from '../../supabase/functions/_shared/computer-account';
 import type { DisciplineScope, Role } from './api';
 import { supabase } from './supabase';
 
@@ -48,7 +49,7 @@ async function readProfile(userId: string): Promise<AdminProfile | null> {
     const { data: supervisor } = await supabase.from('computer_supervisors')
       .select('id,user_id,is_active,must_change_password,last_password_changed_at').eq('user_id', userId).maybeSingle();
     if (!supervisor) return null;
-    row = { ...supervisor, role: 'COMPUTER', display_name: '컴감', discipline_scope: null, is_lead: false, login_id: 'computer-monitor' };
+    row = { ...supervisor, role: 'COMPUTER', display_name: '컴감', discipline_scope: null, is_lead: false, login_id: computerLoginId };
   }
   return {
     id: row.id, userId: row.user_id, displayName: row.display_name, role: row.role,

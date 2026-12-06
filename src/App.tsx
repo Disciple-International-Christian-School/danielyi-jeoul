@@ -1,5 +1,6 @@
 import { TestProfilePage, TestProfileResults, findTestProfiles } from '@/components/test-profiles';
-import { ComputerAccount, ComputerPenaltyEntry, ComputerPenaltyHistory } from '@/components/computer-penalties';
+import { computerLoginId, usesComputerIdentity } from '../supabase/functions/_shared/computer-account';
+import { ComputerAccount, ComputerPenaltyEntry, ComputerPenaltyHistory, useComputerAccount } from '@/components/computer-penalties';
 import { TeacherHistory } from '@/components/teacher-points';
 import { TeacherPortal } from '@/components/teacher-portal';
 import { SeondoSettlementRows } from '@/components/seondo-settlement';
@@ -1606,6 +1607,7 @@ function AdminAccountsPage() {
   const queryClient = useQueryClient();
   const notify = useContext(NoticeContext);
   const accounts = useAdminAccounts();
+  const computerAccount = useComputerAccount();
   const provision = useProvisionAdminAccount();
   const update = useUpdateAdminProfile();
 
@@ -1614,15 +1616,15 @@ function AdminAccountsPage() {
   const [form, setForm] = useState<{
     loginId: string;
     displayName: string;
-    role: Role;
+    role: Role | '';
     disciplineScope: DisciplineScope | null;
     isLead: boolean;
     isActive: boolean;
   }>({
     loginId: '',
     displayName: '',
-    role: 'SEONDO',
-    disciplineScope: 'MIDDLE',
+    role: '',
+    disciplineScope: null,
     isLead: false,
     isActive: true,
   });
@@ -1636,12 +1638,12 @@ function AdminAccountsPage() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: getAdminAccountsQueryKey() });
 
-  const openNew = () => {
+  const openNew = (role: '' | 'COMPUTER' = '') => {
     setForm({
       loginId: '',
       displayName: '',
-      role: 'SEONDO',
-      disciplineScope: 'MIDDLE',
+      role,
+      disciplineScope: null,
       isLead: false,
       isActive: true,
     });
@@ -1660,8 +1662,15 @@ function AdminAccountsPage() {
     setEditing(account);
   };
 
+  const computer = form.role === 'COMPUTER';
+  const computerRoleRequired = !computer && form.isActive &&
+    usesComputerIdentity(form.loginId, form.displayName);
+  const validAccountDetails = !computerRoleRequired && (computer
+    ? computerAccount.isSuccess && !computerAccount.data
+    : Boolean(form.displayName.trim() && form.loginId.trim()));
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (!form.role || !validAccountDetails || provision.isPending || update.isPending) return;
     const normalizedRole = form.role;
     const normalizedScope = normalizedRole === 'SEONDO' ? form.disciplineScope : null;
     const normalizedLead = normalizedRole === 'SEONDO' ? form.isLead : false;
@@ -1686,8 +1695,8 @@ function AdminAccountsPage() {
     }
 
     provision.mutate({
-      loginId: form.loginId.trim().toLowerCase(),
-      displayName: form.displayName.trim(),
+      loginId: computer ? computerLoginId : form.loginId.trim().toLowerCase(),
+      displayName: computer ? '컴감' : form.displayName.trim(),
       role: normalizedRole,
       disciplineScope: normalizedScope,
       isLead: normalizedLead,
@@ -1699,7 +1708,8 @@ function AdminAccountsPage() {
           loginId: result.loginId,
           temporaryPassword: result.temporaryPassword,
         });
-        notify('개인 관리자 계정을 생성했습니다.');
+        if (computer) void computerAccount.refetch();
+        notify(computer ? '컴감 공용 계정을 생성했습니다.' : '개인 관리자 계정을 생성했습니다.');
       },
       onError: (error) => notify(errText(error), 'error'),
     });
@@ -1715,10 +1725,10 @@ function AdminAccountsPage() {
       eyebrow="Individual accountability"
       title="관리자 계정"
       copy="공유 역할 계정에서 개인 계정으로 단계적으로 전환합니다. 새 계정은 임시 비밀번호로 생성되며 첫 로그인 시 비밀번호 변경이 강제됩니다."
-      action={<button className="btn btn-primary" onClick={openNew} data-testid="button-new-admin-account"><Plus size={15} /> 개인 계정 생성</button>}
+      action={<button className="btn btn-primary" onClick={() => openNew()} data-testid="button-new-admin-account"><Plus size={15} /> 계정 생성</button>}
     />
 
-    <ComputerAccount onCreated={setCredential} />
+    <ComputerAccount account={computerAccount} onCreate={() => openNew('COMPUTER')} />
 
     <div className="side-note" style={{ marginTop: 24 }}>
       <strong>전환 원칙</strong>
@@ -1759,37 +1769,18 @@ function AdminAccountsPage() {
         <div className="modal-header">
           <div>
             <div className="eyebrow">{editing ? 'Account settings' : 'Provision account'}</div>
-            <h2 className="modal-title">{editing ? '관리자 계정 설정' : '개인 관리자 계정 생성'}</h2>
+            <h2 className="modal-title">{editing ? '관리자 계정 설정' : '관리자 계정 생성'}</h2>
           </div>
           <button type="button" className="btn btn-icon btn-outline" onClick={() => setEditing(undefined)} aria-label="닫기"><X size={16} /></button>
         </div>
 
         <div className="form-grid">
-          <div className="field full">
-            <label htmlFor="admin-display-name">표시 이름</label>
-            <input id="admin-display-name" className="input" required maxLength={80} value={form.displayName} onChange={(event) => setForm({ ...form, displayName: event.target.value })} />
-          </div>
-
-          <div className="field full">
-            <label htmlFor="admin-login-id">로그인 ID</label>
-            <input
-              id="admin-login-id"
-              className="input"
-              required
-              disabled={Boolean(editing)}
-              maxLength={32}
-              value={form.loginId}
-              onChange={(event) => setForm({ ...form, loginId: event.target.value.toLowerCase() })}
-              placeholder="영문 소문자/숫자/._-"
-            />
-            {!editing && <span className="muted" style={{ fontSize: 11 }}>실제 Auth 이메일은 내부적으로 ID@scale.dics.kr 형식으로 생성됩니다.</span>}
-          </div>
-
           <div className="field">
             <label htmlFor="admin-role">역할</label>
             <select
               id="admin-role"
               className="select"
+              required
               value={form.role}
               onChange={(event) => {
                 const role = event.target.value as Role;
@@ -1801,10 +1792,38 @@ function AdminAccountsPage() {
                 });
               }}
             >
+              {!editing && <option value="" disabled>역할 선택</option>}
+              {!editing && <option value="COMPUTER" disabled={!computerAccount.isSuccess || Boolean(computerAccount.data)}>컴감 (공용)</option>}
               <option value="SEONDO">선도부</option>
               <option value="SASAENG">사생회</option>
             </select>
           </div>
+
+          <div className="field full">
+            <label htmlFor="admin-display-name">표시 이름</label>
+            <input id="admin-display-name" className="input" required readOnly={computer} maxLength={80} value={computer ? '컴감' : form.displayName} onChange={(event) => setForm({ ...form, displayName: event.target.value })} />
+          </div>
+
+          <div className="field full">
+            <label htmlFor="admin-login-id">로그인 ID</label>
+            <input
+              id="admin-login-id"
+              className="input"
+              required
+              disabled={Boolean(editing) || computer}
+              maxLength={32}
+              value={computer ? computerLoginId : form.loginId}
+              onChange={(event) => setForm({ ...form, loginId: event.target.value.toLowerCase() })}
+              placeholder="영문 소문자/숫자/._-"
+            />
+            {!editing && !computer && <span className="muted" style={{ fontSize: 11 }}>실제 Auth 이메일은 내부적으로 ID@scale.dics.kr 형식으로 생성됩니다.</span>}
+          </div>
+
+          {computer && <p className="field full">중·고등학생의 컴퓨터 규정 벌점만 입력할 수 있습니다.</p>}
+          {computerRoleRequired && <p className="field full danger-text" role="alert">
+            {editing ? '컴감 전용 이름 또는 ID입니다. 이 관리자 계정을 비활성화한 뒤 컴감 공용 계정을 사용해주세요.' :
+              '컴감 전용 이름 또는 ID입니다. 역할에서 ‘컴감 (공용)’을 선택하세요.'}
+          </p>}
 
           {form.role === 'SEONDO' && <div className="field">
             <label htmlFor="admin-scope">담당 범위</label>
@@ -1835,8 +1854,8 @@ function AdminAccountsPage() {
 
         <div className="modal-actions">
           <button type="button" className="btn btn-outline" onClick={() => setEditing(undefined)}>취소</button>
-          <button className="btn btn-primary" disabled={provision.isPending || update.isPending || !form.displayName.trim() || !form.loginId.trim()}>
-            {editing ? '설정 저장' : (provision.isPending ? '계정 생성 중' : '계정 생성')}
+          <button className="btn btn-primary" disabled={!form.role || !validAccountDetails || provision.isPending || update.isPending}>
+            {editing ? '설정 저장' : (provision.isPending ? '계정 생성 중' : computer ? '컴감 공용 계정 생성' : '계정 생성')}
           </button>
         </div>
       </form>

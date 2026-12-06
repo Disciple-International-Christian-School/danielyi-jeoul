@@ -1,8 +1,8 @@
+import { computerLoginId } from '../../supabase/functions/_shared/computer-account';
 import { useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { useAuth } from '@/lib/auth';
-import { useProvisionAdminAccount, type ProvisionedAdminCredential } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 
 type Rule = { number: number; title: string; points: number };
@@ -16,9 +16,9 @@ const day = (date: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/S
 const time = (value: string) => new Date(value).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
 const message = (error: unknown) => (error as { message?: string })?.message ?? '다시 시도해주세요.';
 
-export function ComputerAccount({ onCreated }: { onCreated: (result: ProvisionedAdminCredential) => void }) {
+export function useComputerAccount() {
   const { session } = useAuth();
-  const account = useQuery({
+  return useQuery({
     queryKey: ['computer-account', session?.user.id],
     queryFn: async () => {
       const { data, error } = await supabase.from('computer_supervisors').select('id,is_active').maybeSingle();
@@ -26,7 +26,9 @@ export function ComputerAccount({ onCreated }: { onCreated: (result: Provisioned
       return data;
     },
   });
-  const provision = useProvisionAdminAccount();
+}
+
+export function ComputerAccount({ account, onCreate }: { account: ReturnType<typeof useComputerAccount>; onCreate: () => void }) {
   const toggle = useMutation({
     mutationFn: async (active: boolean) => {
       const { error } = await supabase.from('computer_supervisors').update({ is_active: active }).eq('id', 1).select('id').single();
@@ -37,16 +39,14 @@ export function ComputerAccount({ onCreated }: { onCreated: (result: Provisioned
   const profile = account.data;
   return <section className="card card-pad computer-account">
     <h2 className="section-title">컴감 공용 계정</h2>
-    <p className="section-copy">컴퓨터 감독이 함께 사용합니다. 중·고등학생의 컴퓨터 규정 벌점만 입력하며, 입력자는 ‘컴감’으로 기록됩니다.</p>
+    <p className="section-copy">로그인 ID는 {computerLoginId}입니다. 중·고등학생의 컴퓨터 규정 벌점만 입력하며, 입력자는 ‘컴감’으로 기록됩니다.</p>
     {account.isPending ? <p role="status">계정 확인 중…</p> : account.isError
-      ? <p role="alert">{message(account.error)} <button onClick={() => account.refetch()}>다시 확인</button></p>
-      : profile ? <p>computer-monitor · {profile.is_active ? '활성' : '비활성'} <button
+      ? <p role="alert">{message(account.error)} <button type="button" onClick={() => account.refetch()}>다시 확인</button></p>
+      : profile ? <p>{computerLoginId} · {profile.is_active ? '활성' : '비활성'} <button
           className="btn btn-outline" disabled={toggle.isPending}
           onClick={() => toggle.mutate(!profile.is_active)}>{profile.is_active ? '비활성화' : '활성화'}</button></p>
-      : <button className="btn btn-primary" disabled={provision.isPending} onClick={() => provision.mutate({
-          loginId: 'computer-monitor', displayName: '컴감', role: 'COMPUTER', disciplineScope: null, isLead: false,
-        }, { onSuccess: result => { onCreated(result); void account.refetch(); } })}>컴감 공용 계정 생성</button>}
-    {(provision.isError || toggle.isError) && <p role="alert">{message(provision.error ?? toggle.error)}</p>}
+      : <button type="button" className="btn btn-primary" onClick={onCreate}>컴감 공용 계정 생성</button>}
+    {toggle.isError && <p role="alert">{message(toggle.error)}</p>}
   </section>;
 }
 

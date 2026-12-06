@@ -1,6 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+import { computerLoginId, usesComputerIdentity } from "../_shared/computer-account.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -100,7 +102,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const computer = body.role === "COMPUTER";
-  const loginId = computer ? "computer-monitor" : normalizeLoginId(body.loginId);
+  const loginId = computer ? computerLoginId : normalizeLoginId(body.loginId);
   const displayName = typeof body.displayName === "string" ? body.displayName.trim() : "";
   const role = body.role;
   let disciplineScope = body.disciplineScope ?? null;
@@ -116,6 +118,13 @@ Deno.serve(async (req: Request) => {
     return json({ error: "관리자 역할을 확인해주세요." }, 400);
   }
 
+  if (computer && (isLead || disciplineScope !== null)) {
+    return json({ error: "컴감 계정에는 선도부 권한을 지정할 수 없습니다." }, 400);
+  }
+  if (!computer && usesComputerIdentity(loginId, displayName)) {
+    return json({ error: "컴감 전용 이름 또는 ID입니다. 컴감 공용 계정으로 생성해주세요." }, 400);
+  }
+
   if (role === "SEONDO") {
     const scopes: Scope[] = ["ALL", "ELEMENTARY", "MIDDLE", "HIGH"];
     if (!disciplineScope || !scopes.includes(disciplineScope)) {
@@ -124,10 +133,6 @@ Deno.serve(async (req: Request) => {
   } else {
     disciplineScope = null;
     isLead = false;
-  }
-
-  if (!computer && loginId === "computer-monitor") {
-    return json({ error: "컴감 공용 계정 전용 로그인 ID입니다." }, 400);
   }
 
   const email = `${loginId}@scale.dics.kr`;

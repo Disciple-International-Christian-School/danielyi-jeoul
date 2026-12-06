@@ -14,13 +14,44 @@ declare
   initial_day date;
 begin
   insert into auth.users(id,email) values (supervisor,'computer-monitor@scale.dics.kr'),(lead_id,'lead@example.invalid');
+  -- The personal-account form and legacy profile RPCs ultimately write this table.
+  begin
+    insert into public.admins(user_id, is_active, role, login_id, display_name)
+      values (lead_id, true, 'SEONDO', 'comroom', '컴감');
+    assert false, 'A supervisor identity must not receive a personal admin role';
+  exception when check_violation then null; end;
+  insert into public.admins(user_id, is_active, role, login_id, display_name)
+    values (lead_id, true, 'SEONDO', 'fixture-lead', 'Fixture lead');
+  begin
+    update public.admins set display_name='컴퓨터 감독' where user_id=lead_id;
+    assert false, 'Renaming an active personal admin must also enforce the boundary';
+  exception when check_violation then null; end;
+  begin
+    update public.admins set login_id='COMROOM' where user_id=lead_id;
+    assert false, 'The reserved login is independent of display name';
+  exception when check_violation then null; end;
+  update public.admins set is_active=false, login_id='comroom' where user_id=lead_id;
+  begin
+    update public.admins set is_active=true where user_id=lead_id;
+    assert false, 'A misissued personal profile must remain inactive';
+  exception when check_violation then null; end;
+  update public.admins set login_id='fixture-lead', is_active=true where user_id=lead_id;
   insert into core.students values (pupil), (elementary);
   insert into public.students values (1,pupil,9,'Synthetic Nine','G9'),(2,elementary,6,'Synthetic Six','G6');
   perform set_config('request.jwt.claim.sub',lead_id::text,true);
   perform set_config('test.role','teacher',true);
   begin perform public.register_computer_supervisor(supervisor); assert false; exception when insufficient_privilege then null; end;
   perform set_config('test.role','lead',true);
+  begin
+    insert into public.computer_supervisors(user_id) values (lead_id);
+    assert false, 'A personal admin cannot also be the shared supervisor';
+  exception when check_violation then null; end;
   perform public.register_computer_supervisor(supervisor);
+  begin
+    insert into public.admins(user_id, is_active, role, login_id, display_name)
+      values (supervisor, true, 'SEONDO', 'fixture-alternate', 'Fixture alternate');
+    assert false, 'A different name must not give a computer supervisor general permissions';
+  exception when check_violation then null; end;
   begin perform public.register_computer_supervisor(supervisor); assert false; exception when unique_violation then null; end;
   begin perform public.submit_computer_penalty(kept,pupil,array[1]); assert false; exception when insufficient_privilege then null; end;
   perform set_config('test.role','',true);
@@ -29,6 +60,15 @@ begin
   begin perform public.submit_computer_penalty(kept,pupil,array[1]); assert false; exception when insufficient_privilege then null; end;
   update public.computer_supervisors set must_change_password=false;
   execute 'set local role authenticated';
+  assert not exists(select from public.admins where user_id=supervisor);
+  begin
+    perform public.create_point_record_once(pupil,'NEGATIVE','General penalty',5,current_date,gen_random_uuid());
+    assert false, 'A supervisor must not submit a regular discipline penalty';
+  exception when raise_exception then assert sqlerrm='선도부 권한이 필요합니다.'; end;
+  begin
+    perform public.create_group_point_once(9,'G9',array[pupil],'NEGATIVE','Group penalty',5,current_date,gen_random_uuid());
+    assert false, 'A supervisor must not submit group discipline penalties';
+  exception when raise_exception then assert sqlerrm='선도부 권한이 필요합니다.'; end;
   assert (select count(*)=1 from public.computer_supervisors);
   update public.computer_supervisors set is_active=false;
   assert not found;
