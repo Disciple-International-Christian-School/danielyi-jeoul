@@ -44,7 +44,7 @@ export function useImportDisciplineWeekly() {
 // Domain types (hand-written; no codegen)
 // ---------------------------------------------------------------------------
 
-export type Role = 'SEONDO' | 'SASAENG';
+export type Role = 'SEONDO' | 'SASAENG' | 'COMPUTER';
 export type PointType = 'POSITIVE' | 'NEGATIVE';
 export type ReflectionStatus = 'SUBMITTED' | 'MISSING' | 'DOUBLE';
 export type DisciplineScope = 'ALL' | 'ELEMENTARY' | 'MIDDLE' | 'HIGH';

@@ -7,7 +7,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-type Role = "SEONDO" | "SASAENG";
+type Role = "SEONDO" | "SASAENG" | "COMPUTER";
 type Scope = "ALL" | "ELEMENTARY" | "MIDDLE" | "HIGH";
 
 interface ProvisionBody {
@@ -99,7 +99,8 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Invalid JSON body." }, 400);
   }
 
-  const loginId = normalizeLoginId(body.loginId);
+  const computer = body.role === "COMPUTER";
+  const loginId = computer ? "computer-monitor" : normalizeLoginId(body.loginId);
   const displayName = typeof body.displayName === "string" ? body.displayName.trim() : "";
   const role = body.role;
   let disciplineScope = body.disciplineScope ?? null;
@@ -108,10 +109,10 @@ Deno.serve(async (req: Request) => {
   if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(loginId)) {
     return json({ error: "로그인 ID는 영문 소문자/숫자/._- 조합 3~32자로 입력해주세요." }, 400);
   }
-  if (!displayName || displayName.length > 80) {
+  if (!computer && (!displayName || displayName.length > 80)) {
     return json({ error: "표시 이름을 확인해주세요." }, 400);
   }
-  if (role !== "SEONDO" && role !== "SASAENG") {
+  if (role !== "SEONDO" && role !== "SASAENG" && !computer) {
     return json({ error: "관리자 역할을 확인해주세요." }, 400);
   }
 
@@ -123,6 +124,10 @@ Deno.serve(async (req: Request) => {
   } else {
     disciplineScope = null;
     isLead = false;
+  }
+
+  if (!computer && loginId === "computer-monitor") {
+    return json({ error: "컴감 공용 계정 전용 로그인 ID입니다." }, 400);
   }
 
   const email = `${loginId}@scale.dics.kr`;
@@ -147,7 +152,7 @@ Deno.serve(async (req: Request) => {
     email,
     password: temporaryPassword,
     email_confirm: true,
-    user_metadata: { display_name: displayName },
+    user_metadata: { display_name: computer ? "컴감" : displayName },
   });
 
   if (createError || !created.user) {
@@ -157,14 +162,16 @@ Deno.serve(async (req: Request) => {
     return json({ error: message }, createError?.status ?? 400);
   }
 
-  const { data: adminId, error: profileError } = await userClient.rpc("register_admin_profile", {
-    p_user_id: created.user.id,
-    p_login_id: loginId,
-    p_display_name: displayName,
-    p_role: role,
-    p_scope: disciplineScope,
-    p_is_lead: isLead,
-  });
+  const { data: adminId, error: profileError } = computer
+    ? await userClient.rpc("register_computer_supervisor", { p_user_id: created.user.id })
+    : await userClient.rpc("register_admin_profile", {
+      p_user_id: created.user.id,
+      p_login_id: loginId,
+      p_display_name: displayName,
+      p_role: role,
+      p_scope: disciplineScope,
+      p_is_lead: isLead,
+    });
 
   if (profileError) {
     // Compensating cleanup: do not leave an orphan Auth user if profile creation fails.

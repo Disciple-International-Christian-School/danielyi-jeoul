@@ -69,12 +69,15 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Invalid authenticated session." }, 401);
   }
 
-  const { data: profile, error: profileError } = await adminClient
-    .from("admins")
-    .select("id,is_active,login_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
+  const readProfile = (table: string) => adminClient.from(table)
+    .select("id,is_active").eq("user_id", user.id).maybeSingle();
+  let table = "admins";
+  let result = await readProfile(table);
+  if (!result.error && !result.data) {
+    table = "computer_supervisors";
+    result = await readProfile(table);
+  }
+  const { data: profile, error: profileError } = result;
   if (profileError || !profile || !profile.is_active) {
     return json({ error: "활성 관리자 계정을 찾을 수 없습니다." }, 403);
   }
@@ -90,13 +93,16 @@ Deno.serve(async (req: Request) => {
 
   const now = new Date().toISOString();
   const { error: stateError } = await adminClient
-    .from("admins")
+    .from(table)
     .update({
       must_change_password: false,
       last_password_changed_at: now,
       updated_at: now,
     })
-    .eq("id", profile.id);
+    .eq("id", profile.id)
+    .eq("user_id", user.id)
+    .select("id")
+    .single();
 
   if (stateError) {
     // Password already changed successfully. Keep the flag conservative; retrying this

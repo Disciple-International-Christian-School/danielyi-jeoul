@@ -1,4 +1,5 @@
 import { TestProfilePage, TestProfileResults, findTestProfiles } from '@/components/test-profiles';
+import { ComputerAccount, ComputerPenaltyEntry, ComputerPenaltyHistory } from '@/components/computer-penalties';
 import { TeacherHistory } from '@/components/teacher-points';
 import { TeacherPortal } from '@/components/teacher-portal';
 import { SeondoSettlementRows } from '@/components/seondo-settlement';
@@ -271,6 +272,8 @@ function AppShell({ children, role }: { children: ReactNode; role: Role }) {
     { href: '/reflections', label: '반성문 대상자', icon: BookOpenCheck, roles: ['SEONDO'] as Role[], leadOnly: false, group: 'work', child: false },
     { href: '/reports', label: '공지·출력', icon: Printer, roles: ['SEONDO'] as Role[], leadOnly: false, group: 'work', child: false },
     { href: '/students', label: '학생 명부', icon: Users, roles: ['SEONDO'] as Role[], leadOnly: false, group: 'work', child: false },
+    { href: '/computer/entry', label: '컴퓨터 벌점 입력', icon: ArrowDownRight, roles: ['COMPUTER'] as Role[], leadOnly: false, group: 'work', child: false },
+    { href: '/computer/pending', label: '컴퓨터 벌점 대기', icon: BookOpenCheck, roles: ['COMPUTER', 'SEONDO'] as Role[], leadOnly: false, group: 'work', child: false },
     { href: '/teacher-records', label: '교사 상벌점 종합 기록', icon: BookOpenCheck, roles: ['SEONDO'] as Role[], leadOnly: false, group: 'work', child: false },
     { href: '/punishments', label: '기숙사 처분', icon: BedDouble, roles: ['SASAENG'] as Role[], leadOnly: false, group: 'work', child: false },
     { href: '/admins', label: '관리자 계정', icon: ShieldAlert, roles: ['SEONDO'] as Role[], leadOnly: true, group: 'manage', child: false },
@@ -1715,6 +1718,8 @@ function AdminAccountsPage() {
       action={<button className="btn btn-primary" onClick={openNew} data-testid="button-new-admin-account"><Plus size={15} /> 개인 계정 생성</button>}
     />
 
+    <ComputerAccount onCreated={setCredential} />
+
     <div className="side-note" style={{ marginTop: 24 }}>
       <strong>전환 원칙</strong>
       <span style={{ marginLeft: 10 }}>공유계정은 당장 삭제하지 않습니다.</span>
@@ -2452,13 +2457,13 @@ function ChangePasswordPage() {
     <div style={{ width: '100%', maxWidth: 500 }}>
       <div style={{ textAlign: 'center', marginBottom: 24 }}>
         <Brand />
-        <p className="subheading">개인 관리자 계정 첫 로그인</p>
+        <p className="subheading">관리자 계정 첫 로그인</p>
       </div>
       <form className="card card-pad" onSubmit={submit}>
         <div className="eyebrow">보안 설정</div>
         <h1 className="modal-title" style={{ marginTop: 8 }}>새 비밀번호를 설정해주세요</h1>
         <p className="section-copy" style={{ marginTop: 8 }}>
-          {admin?.displayName ?? '관리자'} 계정은 임시 비밀번호로 생성되었습니다. 생활지도 기록이 개인 계정에 귀속되므로 첫 사용 전에 비밀번호를 변경합니다.
+          {admin?.displayName ?? '관리자'} 계정은 임시 비밀번호로 생성되었습니다. 첫 사용 전에 비밀번호를 변경해주세요.
         </p>
 
         <div className="form-grid" style={{ marginTop: 22 }}>
@@ -2509,6 +2514,11 @@ function ProtectedRoutes() {
   if (!admin) return <div className="app-loading"><div className="error-box"><AlertTriangle size={24} /><p>관리자 권한이 없는 계정입니다. 교사는 교사 페이지를 이용해주세요.</p><Link href="/teacher/dashboard" className="btn btn-primary">교사 페이지</Link><button className="btn btn-outline" onClick={() => signOut()} data-testid="button-no-admin-sign-out"><LogOut size={14} /> 로그아웃</button></div></div>;
   if (!admin.isActive) return <div className="app-loading"><div className="error-box"><ShieldAlert size={24} /><p>비활성화된 관리자 계정입니다. 선도부장에게 문의해주세요.</p><button className="btn btn-outline" onClick={() => signOut()}><LogOut size={14} /> 로그아웃</button></div></div>;
   if (admin.mustChangePassword) return <ChangePasswordPage />;
+  if (admin.role === 'COMPUTER') return <AppShell role={admin.role}><Switch>
+    <Route path="/computer/entry" component={ComputerPenaltyEntry} />
+    <Route path="/computer/pending" component={ComputerPenaltyHistory} />
+    <Route><Redirect to="/computer/entry" /></Route>
+  </Switch></AppShell>;
   return <AppShell role={admin.role}><Switch>
     <Route path="/dashboard" component={admin.role === 'SASAENG' ? SasaengDashboardPage : DashboardPage} />
     <Route path="/test-profiles/:slug" component={() => <RoleGate role="SEONDO"><TestProfilePage /></RoleGate>} />
@@ -2523,6 +2533,7 @@ function ProtectedRoutes() {
     <Route path="/reports" component={() => <RoleGate role="SEONDO"><ReportsPage /></RoleGate>} />
     <Route path="/history/import" component={() => <LeadGate><WeeklyImportPage /></LeadGate>} />
     <Route path="/settlement"><Redirect to="/dashboard" /></Route>
+    <Route path="/computer/pending" component={() => <RoleGate role="SEONDO"><ComputerPenaltyHistory /></RoleGate>} />
     <Route path="/teacher-records" component={() => <RoleGate role="SEONDO"><TeacherHistory team /></RoleGate>} />
     <Route path="/punishments" component={() => <RoleGate role="SASAENG"><PunishmentsPage /></RoleGate>} />
     <Route path="/admins" component={() => <LeadGate><AdminAccountsPage /></LeadGate>} />
@@ -2540,6 +2551,9 @@ function NotFoundInline() {
 
 function TeacherRoute() {
   const { dark, toggle } = useTheme();
+  const { admin, loading } = useAuth();
+  if (loading) return <LoadingState />;
+  if (admin?.role === 'COMPUTER') return <Redirect to="/computer/entry" />;
   return <TeacherPortal themeControl={<ThemeToggle dark={dark} toggle={toggle} />} />;
 }
 
