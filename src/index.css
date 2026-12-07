@@ -865,13 +865,3 @@ html { -webkit-text-size-adjust: 100%; }
   .teacher-entry-actions { justify-content: stretch; }
   .teacher-entry-actions .btn { width: 100%; }
 }
-
-.computer-account { margin-top: 24px; }
-.computer-account .section-copy { margin: 8px 0 16px; }
-.computer-entry .teacher-fields { margin-top: 20px; }
-.computer-rules { margin: 0; padding: 0; border: 0; min-width: 0; }
-.computer-rules legend { margin-bottom: 8px; font-weight: 700; }
-.computer-rule { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid hsl(var(--border)); cursor: pointer; }
-.computer-rule span, .data-table td.computer-history-rules { white-space: normal; overflow-wrap: anywhere; }
-.computer-rule strong { white-space: nowrap; }
-.computer-filter { max-width: 12rem; margin: 16px 0; }

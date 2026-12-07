@@ -187,13 +187,3 @@ Disable the legacy shared account only when:
 - no daily operational workflow still depends on the shared credential.
 
 Do not delete historical Auth/profile records solely to make the account disappear from daily use.
-
-## Shared computer supervisor account
-
-The proposed computer penalty workflow uses one shared login, `computer-monitor`. The discipline lead can create it in **Admin Accounts → Create shared computer supervisor account**, deliver the one-time password privately, and deactivate or reactivate it on the same page. The first login requires a password change. Entries identify the shared account as `컴감`.
-
-The supervisor selects a currently enrolled grade 7–12 student and one or more of the 21 computer rules. Rule 8 applies after a first warning. The entry screen shows its title without the warning qualifier. The server totals the selected rules. **Pending computer penalties** shows scheduled entries to the supervisor and the discipline team. The supervisor can cancel a pending entry on its Seoul entry date. Each remaining incident posts once on the next school day as a regular demerit, including in the weekly net used for training.
-
-The account form requires an explicit role. Selecting the shared supervisor role fixes the login ID and removes the discipline scope and lead permission fields. Active personal accounts cannot use the reserved IDs `comroom` or `computer-monitor`, or the supervisor display names `컴감` and `컴퓨터 감독`. If a personal account was already issued that way, an authorized lead must deactivate it before applying the proposed SQL. The database verifies existing rows at rollout.
-
-Rollout is pending. Rehearse [the proposed SQL](../supabase/pending/computer_penalties.sql), apply it under the approved live migration version, record it in the ledger, and deploy both `provision-admin-account` and `change-admin-password` along with the frontend before creating the shared login.

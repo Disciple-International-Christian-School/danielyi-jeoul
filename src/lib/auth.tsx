@@ -4,7 +4,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 
-import { computerLoginId } from '../../supabase/functions/_shared/computer-account';
 import type { DisciplineScope, Role } from './api';
 import { supabase } from './supabase';
 
@@ -36,27 +35,7 @@ interface AdminRow {
 }
 
 export function roleLabel(role: Role): string {
-  return { SEONDO: '선도부', SASAENG: '사생회', COMPUTER: '컴감' }[role];
-}
-
-async function readProfile(userId: string): Promise<AdminProfile | null> {
-  const { data, error } = await supabase.from('admins').select('*').eq('user_id', userId).maybeSingle();
-  if (error) return null;
-  let row: AdminRow;
-  if (data) {
-    row = data as AdminRow;
-  } else {
-    const { data: supervisor } = await supabase.from('computer_supervisors')
-      .select('id,user_id,is_active,must_change_password,last_password_changed_at').eq('user_id', userId).maybeSingle();
-    if (!supervisor) return null;
-    row = { ...supervisor, role: 'COMPUTER', display_name: '컴감', discipline_scope: null, is_lead: false, login_id: computerLoginId };
-  }
-  return {
-    id: row.id, userId: row.user_id, displayName: row.display_name, role: row.role,
-    roleLabel: roleLabel(row.role), disciplineScope: row.discipline_scope, isLead: row.is_lead,
-    isActive: row.is_active, loginId: row.login_id, mustChangePassword: row.must_change_password,
-    lastPasswordChangedAt: row.last_password_changed_at,
-  };
+  return role === 'SASAENG' ? '사생회' : '선도부';
 }
 
 interface AuthContextValue {
@@ -100,24 +79,82 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user.id ?? null;
 
-  useEffect(() => {
-    let active = true;
-    setAdmin(null);
-    setAdminLoading(Boolean(userId));
-    if (userId) {
-      void readProfile(userId).then(profile => {
-        if (active) {
-          setAdmin(profile);
-          setAdminLoading(false);
-        }
+  const loadAdmin = useCallback(async (currentUserId: string) => {
+    setAdminLoading(true);
+    const { data, error } = await supabase
+      .from('admins')
+      .select('*')
+      .eq('user_id', currentUserId)
+      .single();
+
+    if (error || !data) {
+      setAdmin(null);
+    } else {
+      const row = data as AdminRow;
+      setAdmin({
+        id: row.id,
+        userId: row.user_id,
+        displayName: row.display_name,
+        role: row.role,
+        roleLabel: roleLabel(row.role),
+        disciplineScope: row.discipline_scope,
+        isLead: row.is_lead,
+        isActive: row.is_active,
+        loginId: row.login_id,
+        mustChangePassword: row.must_change_password,
+        lastPasswordChangedAt: row.last_password_changed_at,
       });
     }
-    return () => { active = false; };
+    setAdminLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (!userId) {
+      setAdmin(null);
+      setAdminLoading(false);
+      return;
+    }
+    let active = true;
+    setAdminLoading(true);
+    supabase
+      .from('admins')
+      .select('*')
+      .eq('user_id', userId)
+      .single()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error || !data) {
+          setAdmin(null);
+        } else {
+          const row = data as AdminRow;
+          setAdmin({
+            id: row.id,
+            userId: row.user_id,
+            displayName: row.display_name,
+            role: row.role,
+            roleLabel: roleLabel(row.role),
+            disciplineScope: row.discipline_scope,
+            isLead: row.is_lead,
+            isActive: row.is_active,
+            loginId: row.login_id,
+            mustChangePassword: row.must_change_password,
+            lastPasswordChangedAt: row.last_password_changed_at,
+          });
+        }
+        setAdminLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [userId]);
 
   const refreshAdmin = useCallback(async () => {
-    if (userId) setAdmin(await readProfile(userId));
-  }, [userId]);
+    if (!userId) {
+      setAdmin(null);
+      return;
+    }
+    await loadAdmin(userId);
+  }, [loadAdmin, userId]);
 
   const loading = !sessionLoaded || (session !== null && adminLoading);
 
@@ -126,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, admin: admin?.userId === userId ? admin : null, loading, signOut, refreshAdmin }}>
+    <AuthContext.Provider value={{ session, admin, loading, signOut, refreshAdmin }}>
       {children}
     </AuthContext.Provider>
   );
