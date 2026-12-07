@@ -122,3 +122,13 @@ jobs:
             -f supabase/migrations/20261120153500_cancelled_notice_live_queue.sql \
             -f supabase/migrations/*_same_day_merit_offsets.sql \
             -f supabase/tests/seondo_same_day_merit_offsets.sql
+      - name: Exercise computer supervisor permissions and scheduled penalties
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -f supabase/tests/fixtures/computer_penalties.sql \
+            -f supabase/migrations/20261110145143_group_penalties_and_elementary_deadlines.sql \
+            -f supabase/migrations/20261204002947_group_merit_entry.sql \
+            -f supabase/pending/computer_penalties.sql \
+            -f supabase/tests/computer_penalties.sql
