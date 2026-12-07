@@ -2,6 +2,10 @@
 // The TODAY tab is intentionally a subset of pending items. MISSING includes DOUBLE.
 export type ReflectionListFilter = 'ALL' | 'TODAY' | 'MISSING' | 'DOUBLE' | 'SUBMITTED';
 
+export function normalizeReflectionName(name: string): string {
+  return name.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+}
+
 export interface ReflectionQueueRecord {
   status: 'MISSING' | 'DOUBLE' | 'SUBMITTED';
   isCurrentStudent: boolean;
