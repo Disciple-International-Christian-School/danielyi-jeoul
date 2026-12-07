@@ -140,6 +140,8 @@ export interface Reflection {
   weekStart: string;
   weeklyNet: number;
   reflectionPages: number | null;
+  doubleWaived: boolean;
+  doubleWaiverAvailable: boolean;
   seondoManaged: boolean;
   seondoNoticeDay: string | null;
   isCurrentStudent: boolean;
@@ -464,6 +466,8 @@ interface ReflectionRow {
   id: number; point_record_id: number; student_id: number; core_student_id: string; student_name: string;
   homeroom: string | null; week_start: string; weekly_net: number; double_submit_deadline: string; is_current_student: boolean;
   grade: number; item: string; points: number; recorded_at: string; reflection_pages?: number;
+  double_waived?: boolean;
+  waived_pages?: number | null;
   seondo_managed?: boolean; seondo_notice_day?: string | null;
   submitted: boolean; submission_deadline: string; due_at: string;
   deadline_change_reason: string | null; submitted_at: string | null;
@@ -733,7 +737,9 @@ function mapReflection(row: ReflectionRow): Reflection {
     homeroom: row.homeroom,
     weekStart: row.week_start,
     weeklyNet: row.weekly_net,
-    reflectionPages: row.reflection_pages ?? null,
+    reflectionPages: row.waived_pages ?? row.reflection_pages ?? null,
+    doubleWaived: row.double_waived ?? false,
+    doubleWaiverAvailable: row.double_waived !== undefined,
     seondoManaged: row.seondo_managed ?? false,
     seondoNoticeDay: row.seondo_notice_day ?? null,
     isCurrentStudent: row.is_current_student,
@@ -743,7 +749,7 @@ function mapReflection(row: ReflectionRow): Reflection {
     submitted: row.submitted,
     submissionDeadline: row.submission_deadline,
     dueAt: row.due_at,
-    actionDueAt: isDoubleReflection({ status: row.status, dueAt: row.due_at, submittedAt: row.submitted_at }) ? row.double_submit_deadline : row.due_at,
+    actionDueAt: isDoubleReflection({ status: row.status, dueAt: row.due_at, submittedAt: row.submitted_at, doubleWaived: row.double_waived }) ? row.double_submit_deadline : row.due_at,
     deadlineChangeReason: row.deadline_change_reason,
     submittedAt: row.submitted_at,
     status: row.status,
@@ -1342,7 +1348,9 @@ export function useSeondoCommitteeAccess() {
 // The dashboard, reflection management, and print notice all use one current
 // read model. Historic reflections stay in v_reflections; unposted current
 // penalties are overlaid from the same read-only notice calculation as print.
-function mergeCurrentSeondoReflections(reflections: Reflection[], notice: SeondoNotice, noticeDay: string): Reflection[] {
+function mergeCurrentSeondoReflections(
+  reflections: Reflection[], notice: SeondoNotice, noticeDay: string, doubleWaiverAvailable: boolean,
+): Reflection[] {
   if (!notice.managed_date) return reflections;
   const entries = selectLiveReflectionEntries(notice, noticeDay);
   if (!entries.length) return reflections;
@@ -1384,6 +1392,8 @@ function mergeCurrentSeondoReflections(reflections: Reflection[], notice: Seondo
       weekStart: eventDate.toISOString().slice(0, 10),
       weeklyNet: 0,
       reflectionPages: pages,
+      doubleWaived: false,
+      doubleWaiverAvailable,
       seondoManaged: Boolean(notice.batch?.published_at),
       seondoNoticeDay: noticeDay,
       isCurrentStudent: true,
@@ -1412,13 +1422,19 @@ export function useListReflections(enabled = true) {
     queryFn: async (): Promise<Reflection[]> => {
       const pageSize = 500;
       const reflections: Reflection[] = [];
+      let reflectionView = 'v_daniels_reflections_with_waivers';
+      const readPage = (offset: number) => supabase.from(reflectionView).select('*')
+        .order('recorded_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + pageSize - 1);
       for (let offset = 0; ; offset += pageSize) {
-        const rows = unwrap<ReflectionRow[]>(
-          await supabase.from('v_reflections').select('*')
-            .order('recorded_at', { ascending: false })
-            .order('id', { ascending: false })
-            .range(offset, offset + pageSize - 1),
-        );
+        let result = await readPage(offset);
+        if (offset === 0 && (result.error?.code === 'PGRST205' || result.error?.code === '42P01')) {
+          // Older database deployments still serve the original reflection workflow.
+          reflectionView = 'v_reflections';
+          result = await readPage(offset);
+        }
+        const rows = unwrap<ReflectionRow[]>(result);
         reflections.push(...rows.map(mapReflection));
         if (rows.length < pageSize) break;
       }
@@ -1427,7 +1443,7 @@ export function useListReflections(enabled = true) {
       }).format(new Date());
       const { data, error } = await supabase.rpc('get_seondo_notice', { p_day: kstToday });
       if (error) throw new Error(error.message);
-      return mergeCurrentSeondoReflections(reflections, data as SeondoNotice, kstToday);
+      return mergeCurrentSeondoReflections(reflections, data as SeondoNotice, kstToday, reflectionView !== 'v_reflections');
     },
   });
 }
@@ -1959,13 +1975,15 @@ export function useExtendReflectionToNextDay() {
 export function useUpdateReflection() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: { submitted: boolean } }) => {
-      const { error } = await supabase
-        .from('reflection_records')
-        .update({ submitted: data.submitted, submitted_at: data.submitted ? new Date().toISOString() : null })
-        .eq('id', id)
-        .select('id')
-        .single();
+    mutationFn: async (input: { id: number; waiveDouble: true } | { id: number; data: { submitted: boolean } }) => {
+      const { id } = input;
+      const { error } = 'waiveDouble' in input
+        ? await supabase.rpc('submit_reflection_without_double', { p_reflection_id: id })
+        : await supabase.from('reflection_records')
+          .update({ submitted: input.data.submitted, submitted_at: input.data.submitted ? new Date().toISOString() : null })
+          .eq('id', id)
+          .select('id')
+          .single();
       if (error) throw new Error(error.message);
     },
     onSuccess: async () => {

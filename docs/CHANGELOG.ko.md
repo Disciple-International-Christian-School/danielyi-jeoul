@@ -2,6 +2,12 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-07 — 반성문 2배 해제 후 제출 완료 (배포 대기)
+
+- 선도부가 담당 범위 내에서 `2배 해제 후 제출 완료`를 처리할 수 있다. 제출 이력에는 기존 분량과 해제 여부를 표시한다. `미제출로` 되돌리면 현재 해제 상태도 취소되고 감사 이력은 보존된다. [PR #74](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/74)
+- 기존 제출 버튼, 제출 기한, 결산 규칙을 유지한다. 배포에는 다니엘의 저울용 `supabase/pending/reflection_double_waiver.sql` 적용이 필요하다. 이전 DB에서는 기존 제출 버튼을 사용할 수 있다.
+- PostgreSQL에서 담당 범위, 출력 마감 전후의 해제 이력, 제출 취소를 확인했다. Chromium에서 표와 이름 검색의 제출 버튼을 검증했다.
+
 ## 2026-11-25 — 교사 대시보드 및 상벌점 입력 개선
 
 - 교사 대시보드에서 오늘 입력, 반영 대기, 담당 학급 미제출과 최근 입력 내역을 확인할 수 있다.

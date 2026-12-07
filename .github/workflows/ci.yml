@@ -122,3 +122,7 @@ jobs:
             -f supabase/migrations/20261120153500_cancelled_notice_live_queue.sql \
             -f supabase/migrations/*_same_day_merit_offsets.sql \
             -f supabase/tests/seondo_same_day_merit_offsets.sql
+      - name: Exercise reflection doubling waivers and submission history
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/reflection_double_waiver.sql

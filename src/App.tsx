@@ -936,28 +936,39 @@ function ReflectionsPage() {
     TODAY: '오늘 공지에 포함된 미제출 건입니다. 이전 공지에서 이월된 2배 대상도 포함됩니다.',
     MISSING: '날짜와 무관하게 아직 제출하지 않은 모든 건입니다. 2배 제출 대상도 포함됩니다.',
     DOUBLE: '첫 번째 제출 마감이 지나 2배 분량을 제출해야 하는 미완료 건입니다.',
-    SUBMITTED: '제출 완료 기록입니다. 마감 후 제출한 건은 2배 제출 완료로 표시합니다.',
+    SUBMITTED: '제출 완료 기록입니다. 2배 제출과 2배 해제 후 제출을 구분해 표시합니다.',
   };
 
-  function submissionButton(reflection: Reflection) {
+  function submissionButtons(reflection: Reflection) {
     const label = reflection.submitted ? '미제출로' : reflection.status === 'DOUBLE' ? '2배 제출 완료' : '제출 완료';
-    return <button type="button" className="btn btn-outline" disabled={update.isPending}
-      aria-label={`${reflection.studentName} · ${reflection.item} · ${dateLabel(reflection.recordedAt)} · ${label}`}
-      data-testid={'button-toggle-reflection-' + reflection.id}
-      onClick={() => update.mutate({ id: reflection.id, data: { submitted: !reflection.submitted } }, {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ['reports', 'daily-notice'] });
-          queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-          queryClient.invalidateQueries({ queryKey: ['students'] });
-          notify(`${reflection.studentName} · ${reflection.submitted ? '미제출로 변경했습니다.' : label + '로 처리했습니다.'}`);
-          if (nameQuery && nameInput.current?.value === nameSearch) {
-            nameInput.current.focus();
-            nameInput.current.select();
-          }
-        },
-        onError: (error) => notify(errText(error), 'error'),
-      })}
-    >{label}</button>;
+    const identity = `${reflection.studentName} · ${reflection.item} · ${dateLabel(reflection.recordedAt)}`;
+    const submit = (waiveDouble: boolean) => update.mutate(waiveDouble
+      ? { id: reflection.id, waiveDouble: true }
+      : { id: reflection.id, data: { submitted: !reflection.submitted } }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['reports', 'daily-notice'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        queryClient.invalidateQueries({ queryKey: ['students'] });
+        const message = waiveDouble ? '2배를 해제하고 제출 완료했습니다.'
+          : reflection.submitted ? '미제출로 변경했습니다.' : label + '로 처리했습니다.';
+        notify(`${reflection.studentName} · ${message}`);
+        if (nameQuery && nameInput.current?.value === nameSearch) {
+          nameInput.current.focus();
+          nameInput.current.select();
+        }
+      },
+      onError: error => notify(errText(error), 'error'),
+    });
+    return <div className="reflection-action">
+      <button type="button" className="btn btn-outline" disabled={update.isPending}
+        aria-label={`${identity} · ${label}`} data-testid={'button-toggle-reflection-' + reflection.id}
+        onClick={() => submit(false)}>{label}</button>
+      {reflection.doubleWaiverAvailable && reflection.status === 'DOUBLE' && !reflection.submitted && <button type="button" className="btn btn-outline"
+        disabled={update.isPending} aria-label={`${identity} · 2배 해제 후 제출 완료`}
+        data-testid={'button-waive-double-reflection-' + reflection.id} onClick={() => submit(true)}>
+        2배 해제 후 제출 완료
+      </button>}
+    </div>;
   }
 
   return <div>
@@ -1003,7 +1014,7 @@ function ReflectionsPage() {
               <strong>{reflection.studentName}</strong>
               <div className="record-meta">{dateLabel(reflection.recordedAt)} · {reflection.item} · {(reflection.reflectionPages ?? 0) * (isDoubleReflection(reflection) ? 2 : 1)}페이지</div>
             </div>
-            {submissionButton(reflection)}
+            {submissionButtons(reflection)}
           </li>)}
         </ul>}
       </> : <>
@@ -1028,8 +1039,8 @@ function ReflectionsPage() {
             <td className="reflection-numeric">{reflection.reflectionPages === null ? '—' : reflection.reflectionPages * (isDoubleReflection(reflection) ? 2 : 1)}</td>
             <td className="muted reflection-nowrap">{dateLabel(reflection.recordedAt)}</td>
             <td className="muted reflection-nowrap" title={reflection.deadlineChangeReason ? '연장 사유: ' + reflection.deadlineChangeReason : undefined}>{dateTimeLabel(reflection.actionDueAt)}</td>
-            <td className="reflection-nowrap"><span title={reflection.submittedAt ? '제출 ' + dateTimeLabel(reflection.submittedAt) : undefined} className={'pill ' + (reflection.status === 'SUBMITTED' ? 'pill-positive' : reflection.status === 'DOUBLE' ? 'pill-negative' : 'pill-warning')}>{reflection.status === 'SUBMITTED' ? (isDoubleReflection(reflection) ? '2배 제출 완료' : '제출 완료') : reflection.status === 'DOUBLE' ? '2배 대상' : '미제출'}</span></td>
-            <td><div className="reflection-action">{submissionButton(reflection)}</div></td>
+            <td className="reflection-nowrap"><span title={reflection.submittedAt ? '제출 ' + dateTimeLabel(reflection.submittedAt) : undefined} className={'pill ' + (reflection.status === 'SUBMITTED' ? 'pill-positive' : reflection.status === 'DOUBLE' ? 'pill-negative' : 'pill-warning')}>{reflection.status === 'SUBMITTED' ? (reflection.doubleWaived ? '2배 해제 · 제출 완료' : isDoubleReflection(reflection) ? '2배 제출 완료' : '제출 완료') : reflection.status === 'DOUBLE' ? '2배 대상' : '미제출'}</span></td>
+            <td>{submissionButtons(reflection)}</td>
           </tr>)}</tbody>
         </table>
       </div>}

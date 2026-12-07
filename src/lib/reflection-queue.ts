@@ -15,9 +15,11 @@ export interface ReflectionQueueRecord {
   submissionDeadline: string;
   dueAt: string;
   submittedAt: string | null;
+  doubleWaived?: boolean;
 }
 
-export function isDoubleReflection(row: Pick<ReflectionQueueRecord, 'status' | 'dueAt' | 'submittedAt'>): boolean {
+export function isDoubleReflection(row: Pick<ReflectionQueueRecord, 'status' | 'dueAt' | 'submittedAt' | 'doubleWaived'>): boolean {
+  if (row.doubleWaived) return false;
   if (row.status === 'DOUBLE') return true;
   // Once a double obligation is submitted, v_reflections returns SUBMITTED.
   // Preserve its doubled pages/label using the recorded submission timestamp.
