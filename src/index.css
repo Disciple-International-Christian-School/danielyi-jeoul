@@ -774,6 +774,7 @@ html { -webkit-text-size-adjust: 100%; }
 .reflections-table .reflection-numeric { text-align: center; font-variant-numeric: tabular-nums; }
 .reflections-table .reflection-nowrap { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .reflections-table .pill { padding: 5px 7px; font-size: 11px; white-space: nowrap; }
+.reflection-action { display: flex; flex-wrap: wrap; gap: 6px; }
 .reflections-table .reflection-action .btn { white-space: nowrap; padding: 7px 10px; font-size: 12px; min-height: 32px; line-height: 1.2; }
 @media (max-width: 760px) {
   .reflections-table { min-width: 1010px; }
