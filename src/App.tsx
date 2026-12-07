@@ -1108,15 +1108,24 @@ function ReportsPage() {
     return classMatches && (row.physicalTrainingRequired || row.committeeRequired);
   }), [weeklyRows, classFilter]);
 
-  const dailyGroups = useMemo(() => {
-    const grouped = new Map<string, typeof dailyRows>();
-    filteredDaily.forEach((row) => {
-      const key = row.homeroom ?? ('G' + row.grade);
-      const list = grouped.get(key) ?? [];
-      list.push(row);
-      grouped.set(key, list);
-    });
-    return Array.from(grouped.entries()).sort(([a], [b]) => a.localeCompare(b, 'ko', { numeric: true }));
+  const dailySections = useMemo(() => {
+    const sections = [
+      { title: '초등 생활지도 일일 공지', rows: filteredDaily.filter(row => row.grade <= 6) },
+      { title: '중·고등 생활지도 일일 공지', rows: filteredDaily.filter(row => row.grade > 6) },
+    ];
+    const populatedSections = sections.filter(section => section.rows.length > 0);
+    return (populatedSections.length ? populatedSections : [{ title: '생활지도 일일 공지', rows: filteredDaily }])
+      .map(({ title, rows }) => {
+        const byClass = new Map<string, typeof rows>();
+        rows.forEach(row => {
+          const key = row.homeroom ?? ('G' + row.grade);
+          const classRows = byClass.get(key) ?? [];
+          classRows.push(row);
+          byClass.set(key, classRows);
+        });
+        const groups = Array.from(byClass.entries()).sort(([a], [b]) => a.localeCompare(b, 'ko', { numeric: true }));
+        return { title, groups, count: rows.length, doubled: rows.filter(row => row.double).length };
+      });
   }, [filteredDaily]);
 
   const weeklyGroups = useMemo(() => {
@@ -1141,6 +1150,18 @@ function ReportsPage() {
 
   const weekStart = weeklyRows[0]?.weekStart ?? null;
   const settlementLabel = weeklyRows.find((row) => row.settlementPeriodLabel)?.settlementPeriodLabel ?? '열린 정산기간 없음';
+  const printHeader = (title: string, period: string, detail?: string) => <header className="print-header">
+    <div>
+      <div className="print-kicker">DISCIPLE INTERNATIONAL CHRISTIAN SCHOOL</div>
+      <h1>{title}</h1>
+    </div>
+    <div className="print-meta"><strong>{period}</strong>{detail && <span>{detail}</span>}</div>
+  </header>;
+  const printNote = noticeText.trim() && <p className="print-notice-text" style={{ whiteSpace: 'pre-wrap' }}>{noticeText}</p>;
+  const printFooter = <footer className="print-footer">
+    <span>다니엘의 저울 · DICS 생활지도</span>
+    <span>출력 시각 {new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Seoul' }).format(new Date())}</span>
+  </footer>;
 
   return <div className="report-page">
     <div className="screen-only">
@@ -1180,6 +1201,7 @@ function ReportsPage() {
             </select>
           </div>
         </div>
+        {mode === 'DAILY' && classFilter === 'ALL' && <p className="muted">전체 반을 인쇄하면 초등과 중·고등 명단이 각각 새 페이지에서 시작합니다.</p>}
         {mode === 'DAILY' && managedDate && <div className="section-row">
           <div>
             {blockedByDraft && !batch && <p className="muted" role="status" data-testid="notice-unpublished-draft-warning">
@@ -1189,11 +1211,11 @@ function ReportsPage() {
               {batch.published_at ? ' · 게시 ' + dateTimeLabel(batch.published_at) : ' · 게시 대기'}
             </p> : previewMode
               ? <p className="muted" data-testid="notice-preview-status">
-                실시간 미리보기 {dailyRows.length}건 · 출력 전 <strong>출력 마감 확정</strong> 필요.
+                실시간 미리보기 {filteredDaily.length}건 · 출력 전 <strong>출력 마감 확정</strong> 필요.
                 현재 상점 상쇄를 반영한 페이지 수입니다. 공지 게시 시 확정되며, 그전에는 입력에 따라 바뀔 수 있습니다.
               </p>
               : <p className="muted">해당 날짜의 확정된 공지가 없습니다.</p>}
-            {todayNotice && batch && !batch.published_at && <p className="muted">명단을 인쇄해 게시한 뒤 게시를 확정해 주세요.</p>}
+            {todayNotice && batch && !batch.published_at && <p className="muted">인쇄한 명단을 모두 게시한 뒤 게시를 확정해 주세요.</p>}
           </div>
           {todayNotice && admin?.isLead && !batch?.published_at &&
             <button className="btn btn-outline" disabled={!canFinalizeDailyNotice(notice.data, noticeDate, today(), Boolean(admin?.isLead), noticeAction.isPending)} onClick={() => {
@@ -1209,32 +1231,20 @@ function ReportsPage() {
 
     <div className="screen-only field" style={{ margin: '20px 0' }}><label htmlFor="report-note">함께 출력할 안내문</label><textarea id="report-note" className="input" rows={4} maxLength={2000} value={noticeText} onChange={e => setNoticeText(e.target.value)} placeholder="제출 장소·준비물·추가 안내를 입력하세요." /></div>
     <section className="print-sheet" data-testid="print-sheet">
-      <header className="print-header">
-        <div>
-          <div className="print-kicker">DISCIPLE INTERNATIONAL CHRISTIAN SCHOOL</div>
-          <h1>{mode === 'DAILY' ? '생활지도 일일 공지' : mode === 'MONTHLY' ? '월간 징계 결산' : '주간 생활지도 정산 보고'}</h1>
-        </div>
-        <div className="print-meta">
-          {mode === 'DAILY'
-            ? <><strong>{noticeDate}</strong><span>{classFilter === 'ALL' ? '전체 반' : classFilter}</span></>
-            : finalizedReport ? <strong>{settlement.data?.period_start ?? ''}</strong>
-            : <><strong>{weekStart ? dateLabel(weekStart) + ' 시작 주간' : '이번 주'}</strong><span>{settlementLabel}</span></>}
-        </div>
-      </header>
-
-      {noticeText.trim() && <p className="print-notice-text" style={{ whiteSpace: 'pre-wrap' }}>{noticeText}</p>}
-      {mode === 'DAILY' ? <>
-        {previewMode && <p className="muted" data-testid="notice-preview-disclaimer">
-          실시간 반성문 대상 명단 · 상점 상쇄 반영. 페이지 수는 게시 전까지 변경될 수 있으며 게시 이후에는 고정됩니다.
-        </p>}
+      {previewMode && <p className="muted" data-testid="notice-preview-disclaimer">
+        실시간 반성문 대상 명단 · 상점 상쇄 반영. 페이지 수는 게시 전까지 변경될 수 있으며 게시 이후에는 고정됩니다.
+      </p>}
+      {mode === 'DAILY' ? dailySections.map(({ title, groups, count, doubled }) => <section className="daily-print-section" key={title}>
+        {printHeader(title, noticeDate, classFilter === 'ALL' ? '전체 반' : classFilter)}
+        {printNote}
         <div className="print-summary">
-          <span>오늘 반성문 미제출 <strong>{filteredDaily.filter((row) => !row.double).length}</strong>건</span>
-          <span>2배 제출 대상 <strong>{filteredDaily.filter((row) => row.double).length}</strong>건</span>
-          <span>총 제출 필요 <strong>{filteredDaily.length}</strong>건</span>
+          <span>오늘 반성문 미제출 <strong>{count - doubled}</strong>건</span>
+          <span>2배 제출 대상 <strong>{doubled}</strong>건</span>
+          <span>총 제출 필요 <strong>{count}</strong>건</span>
         </div>
 
-        {dailyGroups.length === 0 ? <div className="print-empty">{previewMode ? '현재 입력된 미확정 반성문 후보가 없습니다.' : '선택한 날짜/반에 미제출 반성문 또는 2배 제출 대상이 없습니다.'}</div> :
-          dailyGroups.map(([className, rows]) => {
+        {groups.length === 0 ? <div className="print-empty">선택한 범위에 {previewMode ? '미확정 반성문 후보가 없습니다.' : '미제출 반성문 또는 2배 제출 대상이 없습니다.'}</div> :
+          groups.map(([className, rows]) => {
             return <section className="print-group" key={className}>
               <h2>{className}</h2>
               <table className="print-table">
@@ -1262,7 +1272,13 @@ function ReportsPage() {
               </table>
             </section>;
           })}
-      </> : finalizedReport ? <SeondoSettlementRows report={settlement.data} weekly={mode === 'WEEKLY'} homeroom={classFilter} /> : <>
+        {printFooter}
+      </section>) : <>
+        {printHeader(mode === 'MONTHLY' ? '월간 징계 결산' : '주간 생활지도 정산 보고',
+          finalizedReport ? settlement.data?.period_start ?? '' : weekStart ? dateLabel(weekStart) + ' 시작 주간' : '이번 주',
+          finalizedReport ? undefined : settlementLabel)}
+        {printNote}
+        {finalizedReport ? <SeondoSettlementRows report={settlement.data} weekly={mode === 'WEEKLY'} homeroom={classFilter} /> : <>
         <div className="print-summary">
           <span>체력훈련 대상 <strong>{weeklyTargets.filter((row) => row.physicalTrainingRequired).length}</strong>명</span>
           <span>징계위원회 대상 <strong>{weeklyTargets.filter((row) => row.committeeRequired).length}</strong>명</span>
@@ -1291,10 +1307,8 @@ function ReportsPage() {
           })}
       </>}
 
-      <footer className="print-footer">
-        <span>다니엘의 저울 · DICS 생활지도</span>
-        <span>출력 시각 {new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Seoul' }).format(new Date())}</span>
-      </footer>
+        {printFooter}
+      </>}
     </section>
   </div>;
 }

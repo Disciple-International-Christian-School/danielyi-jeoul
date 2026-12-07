@@ -2,6 +2,11 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-07 — Print daily notices by school level
+
+- One print action starts the elementary roster (grades 1–6) and the secondary roster (grades 7–12) on separate pages. Each section shows its class groups and totals. Empty sections are skipped, and the notice date continues to control cutoff and publication. [PR #73](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/73)
+- Verified the page boundary in Chromium PDFs with synthetic notices, including a roster that spans multiple pages and a single-class printout.
+
 ## 2026-11-25 — Teacher dashboard and point entry
 
 - The Teacher Dashboard shows today's entries, entries awaiting posting, unsubmitted reflections for assigned classes, and recent activity.
