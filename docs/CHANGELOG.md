@@ -4,8 +4,8 @@
 
 ## 2026-12-07 — Print daily notices by school level
 
-- The daily class notice can preview and print all accessible classes, elementary grades 1–6, or secondary grades 7–12. The class selector and totals follow the selected scope. Cutoff and publication still apply to the entire notice date.
-- Verified both print scopes in Chromium using synthetic notices and checked that each PDF contained only the selected grades.
+- One print action starts the elementary roster (grades 1–6) and the secondary roster (grades 7–12) on separate pages. Each section shows its class groups and totals. Empty sections are skipped, and the notice date continues to control cutoff and publication.
+- Verified the page boundary in Chromium PDFs with synthetic notices, including a roster that spans multiple pages and a single-class printout.
 
 ## 2026-11-25 — Teacher dashboard and point entry
 
