@@ -854,3 +854,10 @@ html { -webkit-text-size-adjust: 100%; }
   .teacher-entry-actions { justify-content: stretch; }
   .teacher-entry-actions .btn { width: 100%; }
 }
+
+.training-review h1 { margin: 20px 0; }
+.training-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.training-toolbar .select { width: auto; max-width: 100%; }
+.training-review input[type="search"] { max-width: 20rem; }
+.training-feedback:empty { margin: 12px 0; }
+.training-review td:last-child { min-width: 9rem; }

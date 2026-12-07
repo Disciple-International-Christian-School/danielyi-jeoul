@@ -136,3 +136,11 @@ For offenses dated November 30 onward, merits with the same KST occurrence date 
 The live reflection queue and print cutoff use the same allocator. The cutoff records the points spent once and freezes the resulting pages. A later same-day merit can carry forward under the usual rules. Offenses dated before November 30 retain their previous eligibility.
 
 Production records this allocator change as migration `20261130101311_same_day_merit_offsets`. The synthetic regression in `supabase/tests/seondo_same_day_merit_offsets.sql` covers both entry orders, scheduled penalties, cutoff boundaries, and allocation reuse.
+
+## Weekly training review from December 7, 2026 (pending rollout)
+
+The Sunday settlement records candidates and all qualifying reasons. From the week beginning December 7, an authenticated SEONDO member can confirm or cancel each candidate within their grade scope. One student can contribute one confirmation per week. The audit log records the actor for each change. Earlier settled weeks retain their original result and Sunday-based month.
+
+New weeks belong to the month of their Monday. After the last Sunday settlement and the start of the following Monday in Korea, the SEONDO lead can close the month. Closure locks all its weeks and delivers the committee roster. Only G7–12 students with three or more confirmed weeks in that month enter the roster. Unconfirmed candidates count zero. December 2026 includes the existing November 30 week and the new December 28 week ending January 3.
+
+The database change is in `supabase/pending/training_confirmations.sql`. Reconcile the live migration ledger and apply it transactionally before deploying the client. The guard rejects rollout over an already published December 2026 or later roster.
