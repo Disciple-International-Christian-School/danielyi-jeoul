@@ -2,6 +2,11 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-07 — Configurable reflection grade groups (pending rollout)
+
+- In the Reflection Queue, the SEONDO lead can set three, four, or five groups, name each one, and assign grades 1–12. Each grade belongs to one group. The saved settings are shared across accounts. A staff member's existing grade scope limits the records displayed in each group.
+- Browser and PostgreSQL checks covered grade reassignment, all supported group counts, conflicting edits, and staff permissions. Apply `supabase/pending/reflection_group_settings.sql` after checking the live migration ledger to enable settings. Before that migration, the queue uses its default three groups.
+
 ## 2026-11-25 — Teacher dashboard and point entry
 
 - The Teacher Dashboard shows today's entries, entries awaiting posting, unsubmitted reflections for assigned classes, and recent activity.

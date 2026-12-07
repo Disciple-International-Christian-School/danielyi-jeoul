@@ -118,6 +118,8 @@ import {
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import './index.css';
+import { ReflectionGroupSettingsForm } from '@/components/reflection-group-settings';
+import { defaultReflectionGroups, useReflectionGroups, type ReflectionGroupSettings } from '@/lib/reflection-groups';
 import { DashboardView } from '@/components/dashboard';
 import { selectNoticeForDay, canFinalizeDailyNotice } from '@/lib/seondo-notice-day';
 import { isDoubleReflection, normalizeReflectionName, reflectionMatchesFilter, type ReflectionListFilter } from '@/lib/reflection-queue';
@@ -901,30 +903,26 @@ function ReflectionsPage() {
     const view = new URLSearchParams(window.location.search).get('view');
     return view === 'TODAY' || view === 'MISSING' || view === 'DOUBLE' || view === 'SUBMITTED' ? view : 'ALL';
   });
-  const [scopeFilter, setScopeFilter] = useState<DisciplineScope>(admin?.disciplineScope ?? 'ALL');
+  const [groupFilter, setGroupFilter] = useState<string | null>(null);
+  const [editingGroups, setEditingGroups] = useState<ReflectionGroupSettings | null>(null);
+  const groupSettings = useReflectionGroups();
   const reflections = useListReflections();
   const update = useUpdateReflection();
 
-  if (reflections.isLoading || notice.isLoading) return <LoadingState />;
+  if (reflections.isLoading || notice.isLoading || groupSettings.isLoading) return <LoadingState />;
   if (reflections.isError || notice.isError) return <ErrorState error={reflections.error ?? notice.error} retry={() => { reflections.refetch(); notice.refetch(); }} />;
 
   const filterLabels: Array<[ReflectionListFilter, string]> = [
     ['ALL', '전체 기록'], ['TODAY', '오늘 대상'], ['MISSING', '미제출 전체'],
     ['DOUBLE', '2배 제출 대상'], ['SUBMITTED', '제출 완료'],
   ];
-  const scopeLabels: Array<[DisciplineScope, string]> = [
-    ['ALL', '전체 학년'],
-    ['ELEMENTARY', '초등 G1–6'],
-    ['MIDDLE', '중등 G7–8'],
-    ['HIGH', '고등 G9–12'],
-  ];
-  const allowedScopeLabels = admin?.disciplineScope === 'ALL'
-    ? scopeLabels
-    : scopeLabels.filter(([value]) => value === admin?.disciplineScope);
-
-  const scopedReflections = (reflections.data ?? []).filter((reflection) =>
+  const groups = groupSettings.data?.groups ?? defaultReflectionGroups;
+  const visibleGroups = groups.filter(group => group.grades.some(grade => matchesDisciplineScope(grade, admin?.disciplineScope)));
+  const selectedGroup = visibleGroups.find(group => group.name === groupFilter);
+  const activeGroup = selectedGroup ?? (visibleGroups.length === 1 ? visibleGroups[0] : null);
+  const scopedReflections = (reflections.data ?? []).filter(reflection =>
     matchesDisciplineScope(reflection.grade, admin?.disciplineScope)
-    && (scopeFilter === 'ALL' || reflection.assignedScope === scopeFilter)
+    && (!selectedGroup || selectedGroup.grades.includes(reflection.grade))
   );
   const isManagedToday = Boolean(notice.data?.managed_date);
   const nameQuery = normalizeReflectionName(nameSearch);
@@ -972,18 +970,31 @@ function ReflectionsPage() {
     <div className="card card-pad" style={{ marginTop: 30 }}>
       <div className="section-row" style={{ marginTop: 0 }}>
         <div>
-          <div className="eyebrow">담당 범위</div>
-          <div className="tab-row" style={{ marginTop: 10 }}>
-            {allowedScopeLabels.map(([value, label]) => <button
-              key={value}
-              className={'tab ' + (scopeFilter === value ? 'active' : '')}
-              onClick={() => setScopeFilter(value)}
-              data-testid={'button-reflection-scope-' + value.toLowerCase()}
-            >{label}</button>)}
+          <div className="eyebrow">학년 그룹</div>
+          <div className="tab-row" role="group" aria-label="반성문 학년 그룹" style={{ marginTop: 10 }}>
+            {(admin?.disciplineScope === 'ALL' || visibleGroups.length > 1) &&
+              <button type="button" className={'tab ' + (!selectedGroup ? 'active' : '')}
+                aria-pressed={!selectedGroup} onClick={() => setGroupFilter(null)}>
+                {admin?.disciplineScope === 'ALL' ? '전체 학년' : '담당 학년 전체'}
+              </button>}
+            {visibleGroups.map(group => <button key={group.name} type="button"
+              className={'tab ' + (activeGroup === group ? 'active' : '')} aria-pressed={activeGroup === group}
+              onClick={() => setGroupFilter(group.name)}>{group.name}</button>)}
           </div>
         </div>
-        {admin?.isLead && <span className="pill pill-positive">선도부장 · 전체 조회</span>}
+        {admin?.isLead && groupSettings.data && <button type="button" className="btn btn-outline"
+          aria-expanded={Boolean(editingGroups)} aria-controls="reflection-group-settings"
+          onClick={() => setEditingGroups(editingGroups ? null : groupSettings.data ?? null)}>그룹 설정</button>}
       </div>
+      {groupSettings.isError && <p className="muted" role="status">그룹 설정을 불러오지 못해 기본 그룹을 표시합니다.
+        <button className="btn btn-outline" type="button" onClick={() => groupSettings.refetch()}>다시 불러오기</button>
+      </p>}
+      {editingGroups && <ReflectionGroupSettingsForm settings={editingGroups}
+        onClose={() => setEditingGroups(null)} onSave={() => {
+          setGroupFilter(null);
+          setEditingGroups(null);
+          notify('반성문 그룹 설정을 저장했습니다.');
+        }} />}
 
       <div className="field reflection-name-search">
         <label htmlFor="reflection-name-search">미제출 반성문 찾기</label>
@@ -1022,7 +1033,7 @@ function ReflectionsPage() {
           <colgroup><col className="reflection-col-student" /><col className="reflection-col-reason" /><col className="reflection-col-points" /><col className="reflection-col-pages" /><col className="reflection-col-date" /><col className="reflection-col-deadline" /><col className="reflection-col-status" /><col className="reflection-col-action" /></colgroup>
           <thead><tr><th>학생 · 담당</th><th>벌점 항목</th><th>벌점</th><th>페이지</th><th>발생일</th><th>제출기한</th><th>상태</th><th>조치</th></tr></thead>
           <tbody>{rows.map((reflection) => <tr key={reflection.id} data-testid={'row-reflection-' + reflection.id}>
-            <td><div className="reflection-identity"><Link className="table-link" href={'/students/' + reflection.coreStudentId} data-testid={'link-reflection-student-' + reflection.id}>{reflection.studentName}</Link><span className="reflection-grade">G{reflection.grade} · {reflection.assignedScope === 'ELEMENTARY' ? '초등' : reflection.assignedScope === 'MIDDLE' ? '중등' : '고등'}</span></div></td>
+            <td><div className="reflection-identity"><Link className="table-link" href={'/students/' + reflection.coreStudentId} data-testid={'link-reflection-student-' + reflection.id}>{reflection.studentName}</Link><span className="reflection-grade">G{reflection.grade} · {groups.find(group => group.grades.includes(reflection.grade))?.name ?? '학년 그룹 없음'}</span></div></td>
             <td><span className="reflection-reason" title={reflection.item}>{reflection.item}</span></td>
             <td className="weight-number danger-text reflection-numeric">{reflection.points}</td>
             <td className="reflection-numeric">{reflection.reflectionPages === null ? '—' : reflection.reflectionPages * (isDoubleReflection(reflection) ? 2 : 1)}</td>

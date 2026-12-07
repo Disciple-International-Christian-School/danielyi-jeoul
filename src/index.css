@@ -751,6 +751,12 @@ html { -webkit-text-size-adjust: 100%; }
 }
 
 /* Reflection queue: compact one-line cells, consistent widths, no global table overrides. */
+.reflection-group-settings { margin-top: 20px; }
+.reflection-group-settings fieldset { margin: 0; padding: 16px; border: 1px solid hsl(var(--border)); border-radius: 12px; min-width: 0; }
+.reflection-group-settings legend { padding-inline: 6px; font-weight: 650; }
+.reflection-group-count { max-width: 10rem; }
+.reflection-group-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 14px 0; }
+.reflection-group-fields .input, .reflection-group-fields .select { width: 100%; min-width: 0; }
 .reflection-name-search { max-width: 30rem; margin-top: 18px; }
 .reflection-name-results { list-style: none; margin: 0; padding: 0; }
 .reflection-name-results li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid hsl(var(--border)); }
