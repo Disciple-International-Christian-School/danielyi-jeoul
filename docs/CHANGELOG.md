@@ -4,7 +4,7 @@
 
 ## 2026-12-07 — Complete a reflection with doubling waived (pending rollout)
 
-- Added a separate action for SEONDO staff to waive doubling and mark the submission complete within their grade scope. Submission history shows the original page count and the waiver. Reopening the submission clears the current waiver and keeps the audit history.
+- Added a separate action for SEONDO staff to waive doubling and mark the submission complete within their grade scope. Submission history shows the original page count and the waiver. Reopening the submission clears the current waiver and keeps the audit history. [PR #74](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/74)
 - The existing submission controls, deadlines, and settlement rules keep their current behavior. Deployment requires the pending Daniel's Scale SQL in `supabase/pending/reflection_double_waiver.sql`. Older database deployments continue to serve the original submission controls.
 - Verified scope checks, waiver history before and after print cutoff, and submission undo in PostgreSQL. Chromium verified the controls in both the table and name search.
 
