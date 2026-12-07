@@ -2,6 +2,11 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-07 — Print daily notices by school level
+
+- The daily class notice can preview and print all accessible classes, elementary grades 1–6, or secondary grades 7–12. The class selector and totals follow the selected scope. Cutoff and publication still apply to the entire notice date.
+- Verified both print scopes in Chromium using synthetic notices and checked that each PDF contained only the selected grades.
+
 ## 2026-11-25 — Teacher dashboard and point entry
 
 - The Teacher Dashboard shows today's entries, entries awaiting posting, unsubmitted reflections for assigned classes, and recent activity.

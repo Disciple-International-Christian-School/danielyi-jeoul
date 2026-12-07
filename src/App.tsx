@@ -1039,12 +1039,15 @@ function ReflectionsPage() {
 }
 
 
+const noticePrintScopes = { ALL: '전체', ELEMENTARY: '초등', SECONDARY: '중·고등' };
+
 function ReportsPage() {
   const { admin } = useAuth();
   const notify = useContext(NoticeContext);
   const [mode, setMode] = useState<'DAILY' | 'WEEKLY' | 'MONTHLY'>('DAILY');
   const [noticeDate, setNoticeDate] = useState(today());
   const [noticeText, setNoticeText] = useState('');
+  const [printScope, setPrintScope] = useState<keyof typeof noticePrintScopes>('ALL');
   const [classFilter, setClassFilter] = useState('ALL');
   const [settlementPeriod, setSettlementPeriod] = useState('');
   const notice = useSeondoNotice(mode === 'DAILY' ? noticeDate : today());
@@ -1087,7 +1090,11 @@ function ReportsPage() {
       item: row.item, recordedAt: row.recordedAt,
       pages: row.reflectionPages === null ? null : row.reflectionPages * (row.status === 'DOUBLE' ? 2 : 1),
       double: row.status === 'DOUBLE', dueAt: row.actionDueAt,
-    }))).filter(row => scopeMatchesGrade(row.grade));
+    }))).filter(row => scopeMatchesGrade(row.grade) && (
+      printScope === 'ALL'
+      || (printScope === 'ELEMENTARY' && row.grade >= 1 && row.grade <= 6)
+      || (printScope === 'SECONDARY' && row.grade >= 7 && row.grade <= 12)
+    ));
   const weeklyRows = admin?.isLead ? (weekly.data ?? []) : [];
 
   const classOptions = useMemo(() => {
@@ -1167,6 +1174,15 @@ function ReportsPage() {
             <label htmlFor="notice-date">공지 날짜</label>
             <input id="notice-date" className="input" type="date" value={noticeDate} onChange={(event) => { setNoticeDate(event.target.value); setClassFilter('ALL'); }} data-testid="input-notice-date" />
           </div>}
+          {mode === 'DAILY' && <div className="field">
+            <label htmlFor="notice-print-scope">출력 범위</label>
+            <select id="notice-print-scope" className="select" value={printScope} onChange={event => {
+              setPrintScope(event.target.value as keyof typeof noticePrintScopes);
+              setClassFilter('ALL');
+            }}>
+              {Object.entries(noticePrintScopes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </div>}
           {finalizedReport && <div className="field">
             <label htmlFor="settlement-period">{mode === 'MONTHLY' ? '결산 월' : '결산 주의 날짜'}</label>
             <input id="settlement-period" className="input" type={mode === 'MONTHLY' ? 'month' : 'date'}
@@ -1189,11 +1205,11 @@ function ReportsPage() {
               {batch.published_at ? ' · 게시 ' + dateTimeLabel(batch.published_at) : ' · 게시 대기'}
             </p> : previewMode
               ? <p className="muted" data-testid="notice-preview-status">
-                실시간 미리보기 {dailyRows.length}건 · 출력 전 <strong>출력 마감 확정</strong> 필요.
+                실시간 미리보기 {filteredDaily.length}건 · 출력 전 <strong>출력 마감 확정</strong> 필요.
                 현재 상점 상쇄를 반영한 페이지 수입니다. 공지 게시 시 확정되며, 그전에는 입력에 따라 바뀔 수 있습니다.
               </p>
               : <p className="muted">해당 날짜의 확정된 공지가 없습니다.</p>}
-            {todayNotice && batch && !batch.published_at && <p className="muted">명단을 인쇄해 게시한 뒤 게시를 확정해 주세요.</p>}
+            {todayNotice && batch && !batch.published_at && <p className="muted">초등과 중·고등을 나눠 출력할 경우, 필요한 명단을 모두 게시한 뒤 게시를 확정해 주세요.</p>}
           </div>
           {todayNotice && admin?.isLead && !batch?.published_at &&
             <button className="btn btn-outline" disabled={!canFinalizeDailyNotice(notice.data, noticeDate, today(), Boolean(admin?.isLead), noticeAction.isPending)} onClick={() => {
@@ -1216,7 +1232,7 @@ function ReportsPage() {
         </div>
         <div className="print-meta">
           {mode === 'DAILY'
-            ? <><strong>{noticeDate}</strong><span>{classFilter === 'ALL' ? '전체 반' : classFilter}</span></>
+            ? <><strong>{noticeDate}</strong><span>{printScope !== 'ALL' && `${noticePrintScopes[printScope]} · `}{classFilter === 'ALL' ? '전체 반' : classFilter}</span></>
             : finalizedReport ? <strong>{settlement.data?.period_start ?? ''}</strong>
             : <><strong>{weekStart ? dateLabel(weekStart) + ' 시작 주간' : '이번 주'}</strong><span>{settlementLabel}</span></>}
         </div>
@@ -1233,7 +1249,7 @@ function ReportsPage() {
           <span>총 제출 필요 <strong>{filteredDaily.length}</strong>건</span>
         </div>
 
-        {dailyGroups.length === 0 ? <div className="print-empty">{previewMode ? '현재 입력된 미확정 반성문 후보가 없습니다.' : '선택한 날짜/반에 미제출 반성문 또는 2배 제출 대상이 없습니다.'}</div> :
+        {dailyGroups.length === 0 ? <div className="print-empty">선택한 범위에 {previewMode ? '미확정 반성문 후보가 없습니다.' : '미제출 반성문 또는 2배 제출 대상이 없습니다.'}</div> :
           dailyGroups.map(([className, rows]) => {
             return <section className="print-group" key={className}>
               <h2>{className}</h2>
