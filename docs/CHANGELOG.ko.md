@@ -6,6 +6,7 @@
 
 - 선도부장이 반성문 대상자에서 그룹 수를 3·4·5개로 정하고, 각 그룹의 이름과 1~12학년 배정을 수정할 수 있다. 한 학년은 한 그룹에 배정한다. 저장한 설정은 계정 간에 공유되며, 각 계정의 담당 범위에 해당하는 기록만 표시한다. [PR #75](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/75)
 - 기본 배정은 초등 1~6학년, 중등 7~9학년, 고등 10~12학년이다. 저장된 그룹 설정이 있으면 해당 배정을 따른다.
+- 적용 대기 SQL은 기존 선도부 담당 범위를 반성문 조회·제출 처리와 공지 항목에 적용한다. 중등 담당은 7~8학년을 처리한다. 9학년이 화면의 중등 그룹에 표시돼도 실제 담당은 고등이다. [통합 PR #76](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/76)
 - 브라우저와 PostgreSQL에서 학년 재배정, 그룹 수, 동시 수정 충돌과 선도부 권한을 검증했다. 운영 마이그레이션 원장을 확인한 뒤 `supabase/pending/reflection_group_settings.sql`을 적용하면 설정을 사용할 수 있다. 적용 전에는 기존 3개 그룹이 표시된다.
 
 ## 2026-12-04 — 단체 상점과 점수 이력 필터

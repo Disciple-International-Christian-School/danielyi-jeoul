@@ -1235,9 +1235,9 @@ export interface SeondoNotice {
 }
 
 export function useSeondoNotice(day: string) {
-  const { session } = useAuth();
+  const { session, admin } = useAuth();
   return useQuery({
-    queryKey: ['seondo-notice', session?.user.id, day],
+    queryKey: ['seondo-notice', session?.user.id, day, admin?.disciplineScope],
     enabled: Boolean(day && session),
     refetchInterval: 60_000,
     queryFn: async (): Promise<SeondoNotice> => {
@@ -1371,9 +1371,10 @@ function mergeCurrentSeondoReflections(reflections: Reflection[], notice: Seondo
 }
 
 export function useListReflections(enabled = true) {
+  const { session, admin } = useAuth();
   return useQuery({
-    queryKey: getListReflectionsQueryKey(),
-    enabled,
+    queryKey: [...getListReflectionsQueryKey(), session?.user.id, admin?.disciplineScope],
+    enabled: enabled && Boolean(session && admin),
     refetchInterval: 60_000, // Deadline-derived status can change while the console stays open.
     queryFn: async (): Promise<Reflection[]> => {
       const pageSize = 500;

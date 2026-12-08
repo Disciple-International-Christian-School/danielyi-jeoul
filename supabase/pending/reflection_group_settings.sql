@@ -106,3 +106,45 @@ revoke all on function private.get_reflection_group_settings(), private.save_ref
   public.get_reflection_group_settings(), public.save_reflection_group_settings(integer,jsonb) from public, anon, authenticated;
 grant execute on function private.get_reflection_group_settings(), private.save_reflection_group_settings(integer,jsonb),
   public.get_reflection_group_settings(), public.save_reflection_group_settings(integer,jsonb) to authenticated;
+
+-- Use the same Core-linked grade as v_reflections. Display group settings are
+-- separate from the assigned grade scope of a SEONDO account.
+create function private.seondo_can_access_reflection_point(p_point_record_id integer)
+returns boolean language sql stable security invoker set search_path = '' as $$
+  select case when account.scope = 'ALL' then true
+    else exists (
+      select 1 from public.point_records p
+      join public.students s on s.core_student_id = p.core_student_id
+      where p.id = p_point_record_id
+        and case account.scope
+          when 'ELEMENTARY' then s.grade between 1 and 6
+          when 'MIDDLE' then s.grade between 7 and 8
+          when 'HIGH' then s.grade between 9 and 12
+          else false
+        end
+    )
+  end
+  from (select private.current_admin_scope() as scope) account
+$$;
+
+revoke all on function private.seondo_can_access_reflection_point(integer) from public, anon, authenticated;
+grant execute on function private.seondo_can_access_reflection_point(integer) to authenticated;
+
+alter policy reflection_records_read on public.reflection_records
+  using (
+    (select private.current_admin_role()) = 'SASAENG'
+    or ((select private.current_admin_role()) = 'SEONDO' and private.seondo_can_access_reflection_point(point_record_id))
+  );
+alter policy reflection_records_write on public.reflection_records
+  with check ((select private.current_admin_role()) = 'SEONDO' and private.seondo_can_access_reflection_point(point_record_id));
+alter policy reflection_records_update on public.reflection_records
+  using ((select private.current_admin_role()) = 'SEONDO' and private.seondo_can_access_reflection_point(point_record_id))
+  with check ((select private.current_admin_role()) = 'SEONDO' and private.seondo_can_access_reflection_point(point_record_id));
+
+-- Freeze the notice content as before. Apply the same read boundary to saved
+-- notice rows and the reflection rows used for live previews.
+alter policy seondo_notice_entries_read on discipline.seondo_notice_entries
+  using (exists (
+    select 1 from public.reflection_records r
+    where r.id = seondo_notice_entries.reflection_id
+  ));
