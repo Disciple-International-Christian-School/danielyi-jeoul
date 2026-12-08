@@ -47,7 +47,10 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002'
 select pg_temp.reject('select public.save_reflection_group_settings(1, null)', '선도부장 권한');
 select pg_temp.reject('select groups from discipline.reflection_group_settings', 'permission denied');
 do $$ begin
-  assert jsonb_array_length(public.get_reflection_group_settings()->'groups')=3;
+  assert public.get_reflection_group_settings()->'groups' = '[
+    {"name":"초등","grades":[1,2,3,4,5,6]},
+    {"name":"중등","grades":[7,8,9]}, {"name":"고등","grades":[10,11,12]}
+  ]'::jsonb;
 end $$;
 
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);

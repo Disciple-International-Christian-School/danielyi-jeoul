@@ -16,8 +16,8 @@ export const reflectionGrades = Array.from({ length: 12 }, (_, index) => index +
 
 export const defaultReflectionGroups: ReflectionGroup[] = [
   { name: '초등', grades: [1, 2, 3, 4, 5, 6] },
-  { name: '중등', grades: [7, 8] },
-  { name: '고등', grades: [9, 10, 11, 12] },
+  { name: '중등', grades: [7, 8, 9] },
+  { name: '고등', grades: [10, 11, 12] },
 ];
 
 export function useReflectionGroups() {

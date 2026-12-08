@@ -5,6 +5,7 @@
 ## 2026-12-07 — Configurable reflection grade groups (pending rollout)
 
 - In the Reflection Queue, the SEONDO lead can set three, four, or five groups, name each one, and assign grades 1–12. Each grade belongs to one group. The saved settings are shared across accounts. A staff member's existing grade scope limits the records displayed in each group. [PR #75](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/75)
+- The default groups are elementary grades 1–6, middle grades 7–9, and high grades 10–12. Saved grade assignments take precedence.
 - Browser and PostgreSQL checks covered grade reassignment, all supported group counts, conflicting edits, and staff permissions. Apply `supabase/pending/reflection_group_settings.sql` after checking the live migration ledger to enable settings. Before that migration, the queue uses its default three groups.
 
 ## 2026-11-25 — Teacher dashboard and point entry
