@@ -1,4 +1,4 @@
-export const SCHOOL_LEVELS = [
+const SCHOOL_LEVELS = [
   { id: 'ELEMENTARY', label: '초등', grades: [1, 2, 3, 4, 5, 6] },
   { id: 'MIDDLE', label: '중등', grades: [7, 8, 9] },
   { id: 'HIGH', label: '고등', grades: [10, 11, 12] },

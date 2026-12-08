@@ -195,3 +195,7 @@ An unsubmitted double-reflection obligation after its 17:00 check deadline adds 
 - Verified supervisor `get_discipline_history` output increased from 160 post-cutover daily aggregates with no weekly rows to 1,033 rows (873 imported weekly + 160 daily aggregates). The student detail term-history panel and whole-school semester totals rely on this same API.
 - Kept current settlement `누적NET` and weekly discipline calculation distinct from retrospective semester totals; no point, reflection, punishment, or settlement rows were changed.
 - Production data restoration recorded as `LIVE_ONLY_DATA` in the migration ledger (version `20261102110207`).
+
+## 2026-12-08 — Grade 9 in the student roster
+
+- The roster labels grades 1–6 as elementary, 7–9 as middle school and 10–12 as high school. [PR #68](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/68)
