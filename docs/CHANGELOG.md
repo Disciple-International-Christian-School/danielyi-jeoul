@@ -2,6 +2,12 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-07 — Configurable reflection grade groups (pending rollout)
+
+- In the Reflection Queue, the SEONDO lead can set three, four, or five groups, name each one, and assign grades 1–12. Each grade belongs to one group. The saved settings are shared across accounts. A staff member's existing grade scope limits the records displayed in each group. [PR #75](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/75)
+- The default groups are elementary grades 1–6, middle grades 7–9, and high grades 10–12. Saved grade assignments take precedence.
+- Browser and PostgreSQL checks covered grade reassignment, all supported group counts, conflicting edits, and staff permissions. Apply `supabase/pending/reflection_group_settings.sql` after checking the live migration ledger to enable settings. Before that migration, the queue uses its default three groups.
+
 ## 2026-12-04 — Group merits and point-history filters
 
 - The point-entry form now supports atomic group merits as well as group demerits. The server rechecks the current grade or homeroom roster, applies the administrator's discipline scope, and derives one idempotent request per student. Production migration `20261204002947_group_merit_entry` added the authenticated RPC without changing the existing demerit-only entry point.
@@ -202,3 +208,7 @@ An unsubmitted double-reflection obligation after its 17:00 check deadline adds 
 - Verified supervisor `get_discipline_history` output increased from 160 post-cutover daily aggregates with no weekly rows to 1,033 rows (873 imported weekly + 160 daily aggregates). The student detail term-history panel and whole-school semester totals rely on this same API.
 - Kept current settlement `누적NET` and weekly discipline calculation distinct from retrospective semester totals; no point, reflection, punishment, or settlement rows were changed.
 - Production data restoration recorded as `LIVE_ONLY_DATA` in the migration ledger (version `20261102110207`).
+
+## 2026-12-08 — Grade 9 in the student roster
+
+- The roster labels grades 1–6 as elementary, 7–9 as middle school and 10–12 as high school. [PR #68](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/68)

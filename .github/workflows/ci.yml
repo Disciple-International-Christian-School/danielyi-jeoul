@@ -111,6 +111,10 @@ jobs:
             -f supabase/tests/fixtures/teacher_points.sql \
             -f supabase/migrations/20261124110151_teacher_points.sql \
             -f supabase/tests/teacher_points.sql
+      - name: Verify reflection group assignments and settings permissions
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/reflection_group_settings.sql
       - name: Exercise same-day merit offsets and frozen notices
         env:
           PGPASSWORD: postgres

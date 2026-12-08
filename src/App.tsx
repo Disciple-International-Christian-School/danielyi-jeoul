@@ -1,3 +1,4 @@
+import { schoolLevelForGrade } from '@/lib/school-level';
 import { TestProfilePage, TestProfileResults, findTestProfiles } from '@/components/test-profiles';
 import { TeacherHistory } from '@/components/teacher-points';
 import { TeacherPortal } from '@/components/teacher-portal';
@@ -108,6 +109,7 @@ import {
   type DisciplineScope,
   type PointItem,
   type PointRecord,
+  type Reflection,
   type Punishment,
   type Role,
   type WeeklyDisciplineReport,
@@ -115,9 +117,11 @@ import {
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import './index.css';
+import { ReflectionGroupSettingsForm } from '@/components/reflection-group-settings';
+import { defaultReflectionGroups, useReflectionGroups, type ReflectionGroupSettings } from '@/lib/reflection-groups';
 import { DashboardView } from '@/components/dashboard';
 import { selectNoticeForDay, canFinalizeDailyNotice } from '@/lib/seondo-notice-day';
-import { isDoubleReflection, reflectionMatchesFilter, type ReflectionListFilter } from '@/lib/reflection-queue';
+import { isDoubleReflection, normalizeReflectionName, reflectionMatchesFilter, type ReflectionListFilter } from '@/lib/reflection-queue';
 import { shiftDate } from '@/lib/history';
 
 const queryClient = new QueryClient();
@@ -437,7 +441,7 @@ function StudentsPage() {
         const gradeStudents = rows.filter(student => student.grade === grade).sort((a, b) =>
           (a.homeroom ?? '').localeCompare(b.homeroom ?? '', 'ko') || a.name.localeCompare(b.name, 'ko'));
         return <section key={grade} className="card roster-grade" aria-label={grade + '학년'}>
-          <h3>{grade}학년 <span className="muted">{gradeStudents.length}명</span></h3>
+          <h3>{schoolLevelForGrade(grade)?.label} {grade}학년 <span className="muted">{gradeStudents.length}명</span></h3>
           <ul>{gradeStudents.map(student => <li key={student.id}>
             <Link href={'/students/' + (student.coreStudentId ?? student.id)} data-testid={'link-student-' + student.id}>
               <span>{student.name}</span><span className="muted">{student.homeroom}</span>
@@ -860,45 +864,43 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
 }
 
 function ReflectionsPage() {
-  const notice = useSeondoNotice(today());
+  const currentDay = today();
+  const notice = useSeondoNotice(currentDay);
   const queryClient = useQueryClient();
   const notify = useContext(NoticeContext);
   const { admin } = useAuth();
+  const [nameSearch, setNameSearch] = useState('');
+  const nameInput = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<ReflectionListFilter>(() => {
     const view = new URLSearchParams(window.location.search).get('view');
     return view === 'TODAY' || view === 'MISSING' || view === 'DOUBLE' || view === 'SUBMITTED' ? view : 'ALL';
   });
-  const [scopeFilter, setScopeFilter] = useState<DisciplineScope>(admin?.disciplineScope ?? 'ALL');
+  const [groupFilter, setGroupFilter] = useState<string | null>(null);
+  const [editingGroups, setEditingGroups] = useState<ReflectionGroupSettings | null>(null);
+  const groupSettings = useReflectionGroups();
   const reflections = useListReflections();
   const update = useUpdateReflection();
 
-  if (reflections.isLoading || notice.isLoading) return <LoadingState />;
+  if (reflections.isLoading || notice.isLoading || groupSettings.isLoading) return <LoadingState />;
   if (reflections.isError || notice.isError) return <ErrorState error={reflections.error ?? notice.error} retry={() => { reflections.refetch(); notice.refetch(); }} />;
 
   const filterLabels: Array<[ReflectionListFilter, string]> = [
     ['ALL', '전체 기록'], ['TODAY', '오늘 대상'], ['MISSING', '미제출 전체'],
     ['DOUBLE', '2배 제출 대상'], ['SUBMITTED', '제출 완료'],
   ];
-  const scopeLabels: Array<[DisciplineScope, string]> = [
-    ['ALL', '전체 학년'],
-    ['ELEMENTARY', '초등 G1–6'],
-    ['MIDDLE', '중등 G7–8'],
-    ['HIGH', '고등 G9–12'],
-  ];
-  const allowedScopeLabels = admin?.disciplineScope === 'ALL'
-    ? scopeLabels
-    : scopeLabels.filter(([value]) => value === admin?.disciplineScope);
-
-  const scopedReflections = (reflections.data ?? []).filter((reflection) =>
+  const groups = groupSettings.data?.groups ?? defaultReflectionGroups;
+  const visibleGroups = groups.filter(group => group.grades.some(grade => matchesDisciplineScope(grade, admin?.disciplineScope)));
+  const selectedGroup = visibleGroups.find(group => group.name === groupFilter);
+  const activeGroup = selectedGroup ?? (visibleGroups.length === 1 ? visibleGroups[0] : null);
+  const scopedReflections = (reflections.data ?? []).filter(reflection =>
     matchesDisciplineScope(reflection.grade, admin?.disciplineScope)
-    && (scopeFilter === 'ALL' || reflection.assignedScope === scopeFilter)
+    && (!selectedGroup || selectedGroup.grades.includes(reflection.grade))
   );
   const isManagedToday = Boolean(notice.data?.managed_date);
-  const queueCounts = Object.fromEntries(filterLabels.map(([value]) => [
-    value, scopedReflections.filter(row => reflectionMatchesFilter(row, value, today(), isManagedToday)).length,
-  ])) as Record<ReflectionListFilter, number>;
+  const nameQuery = normalizeReflectionName(nameSearch);
   const rows = scopedReflections.filter(reflection =>
-    reflectionMatchesFilter(reflection, filter, today(), isManagedToday));
+    reflectionMatchesFilter(reflection, nameQuery ? 'MISSING' : filter, currentDay, isManagedToday)
+    && (!nameQuery || normalizeReflectionName(reflection.studentName).includes(nameQuery)));
   const filterDescription: Record<ReflectionListFilter, string> = {
     ALL: '현재 재학생의 반성문 기록을 모두 표시합니다. 상점으로 면제된 0페이지 항목은 제외합니다.',
     TODAY: '오늘 공지에 포함된 미제출 건입니다. 이전 공지에서 이월된 2배 대상도 포함됩니다.',
@@ -906,6 +908,27 @@ function ReflectionsPage() {
     DOUBLE: '첫 번째 제출 마감이 지나 2배 분량을 제출해야 하는 미완료 건입니다.',
     SUBMITTED: '제출 완료 기록입니다. 마감 후 제출한 건은 2배 제출 완료로 표시합니다.',
   };
+
+  function submissionButton(reflection: Reflection) {
+    const label = reflection.submitted ? '미제출로' : reflection.status === 'DOUBLE' ? '2배 제출 완료' : '제출 완료';
+    return <button type="button" className="btn btn-outline" disabled={update.isPending}
+      aria-label={`${reflection.studentName} · ${reflection.item} · ${dateLabel(reflection.recordedAt)} · ${label}`}
+      data-testid={'button-toggle-reflection-' + reflection.id}
+      onClick={() => update.mutate({ id: reflection.id, data: { submitted: !reflection.submitted } }, {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ['reports', 'daily-notice'] });
+          queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+          queryClient.invalidateQueries({ queryKey: ['students'] });
+          notify(`${reflection.studentName} · ${reflection.submitted ? '미제출로 변경했습니다.' : label + '로 처리했습니다.'}`);
+          if (nameQuery && nameInput.current?.value === nameSearch) {
+            nameInput.current.focus();
+            nameInput.current.select();
+          }
+        },
+        onError: (error) => notify(errText(error), 'error'),
+      })}
+    >{label}</button>;
+  }
 
   return <div>
     <PageHeader
@@ -919,59 +942,82 @@ function ReflectionsPage() {
     <div className="card card-pad" style={{ marginTop: 30 }}>
       <div className="section-row" style={{ marginTop: 0 }}>
         <div>
-          <div className="eyebrow">담당 범위</div>
-          <div className="tab-row" style={{ marginTop: 10 }}>
-            {allowedScopeLabels.map(([value, label]) => <button
-              key={value}
-              className={'tab ' + (scopeFilter === value ? 'active' : '')}
-              onClick={() => setScopeFilter(value)}
-              data-testid={'button-reflection-scope-' + value.toLowerCase()}
-            >{label}</button>)}
+          <div className="eyebrow">학년 그룹</div>
+          <p className="record-meta">그룹은 담당 학년 안에서 목록을 나눠 보여줍니다.</p>
+          <div className="tab-row" role="group" aria-label="반성문 학년 그룹" style={{ marginTop: 10 }}>
+            {(admin?.disciplineScope === 'ALL' || visibleGroups.length > 1) &&
+              <button type="button" className={'tab ' + (!selectedGroup ? 'active' : '')}
+                aria-pressed={!selectedGroup} onClick={() => setGroupFilter(null)}>
+                {admin?.disciplineScope === 'ALL' ? '전체 학년' : '담당 학년 전체'}
+              </button>}
+            {visibleGroups.map(group => <button key={group.name} type="button"
+              className={'tab ' + (activeGroup === group ? 'active' : '')} aria-pressed={activeGroup === group}
+              onClick={() => setGroupFilter(group.name)}>{group.name}</button>)}
           </div>
         </div>
-        {admin?.isLead && <span className="pill pill-positive">선도부장 · 전체 조회</span>}
+        {admin?.isLead && groupSettings.data && <button type="button" className="btn btn-outline"
+          aria-expanded={Boolean(editingGroups)} aria-controls="reflection-group-settings"
+          onClick={() => setEditingGroups(editingGroups ? null : groupSettings.data ?? null)}>그룹 설정</button>}
+      </div>
+      {groupSettings.isError && <p className="muted" role="status">그룹 설정을 불러오지 못해 기본 그룹을 표시합니다.
+        <button className="btn btn-outline" type="button" onClick={() => groupSettings.refetch()}>다시 불러오기</button>
+      </p>}
+      {editingGroups && <ReflectionGroupSettingsForm settings={editingGroups}
+        onClose={() => setEditingGroups(null)} onSave={() => {
+          setGroupFilter(null);
+          setEditingGroups(null);
+          notify('반성문 그룹 설정을 저장했습니다.');
+        }} />}
+
+      <div className="field reflection-name-search">
+        <label htmlFor="reflection-name-search">미제출 반성문 찾기</label>
+        <div className="search-box">
+          <Search size={16} aria-hidden="true" />
+          <input id="reflection-name-search" ref={nameInput} className="input" type="search" lang="ko"
+            placeholder="학생 이름 검색" autoComplete="off" value={nameSearch}
+            onChange={event => setNameSearch(event.target.value)} data-testid="input-reflection-name-search" />
+        </div>
       </div>
 
+      {nameQuery ? <>
+        <p className="record-meta" role="status">{rows.length ? `미제출 ${rows.length}건` : '이 이름으로 찾은 미제출 반성문이 없습니다.'}</p>
+        {rows.length > 0 && <ul className="reflection-name-results">
+          {rows.map(reflection => <li key={reflection.id} data-testid={'row-reflection-' + reflection.id}>
+            <div>
+              <strong>{reflection.studentName}</strong>
+              <div className="record-meta">{dateLabel(reflection.recordedAt)} · {reflection.item} · {(reflection.reflectionPages ?? 0) * (isDoubleReflection(reflection) ? 2 : 1)}페이지</div>
+            </div>
+            {submissionButton(reflection)}
+          </li>)}
+        </ul>}
+      </> : <>
       <div className="tab-row" style={{ marginTop: 18 }}>
         {filterLabels.map(([value, label]) => <button
           key={value}
           className={'tab ' + (filter === value ? 'active' : '')}
           onClick={() => setFilter(value)}
           data-testid={'button-reflection-filter-' + value.toLowerCase()}
-        >{label} <span className="muted">{queueCounts[value]}</span></button>)}
+        >{label} <span className="muted">{scopedReflections.filter(row => reflectionMatchesFilter(row, value, currentDay, isManagedToday)).length}</span></button>)}
       </div>
       <p className="record-meta" style={{ marginTop: 10 }} data-testid="reflection-filter-explanation">{filterDescription[filter]}</p>
 
       {rows.length === 0 ? <EmptyState title="해당 반성문이 없습니다" copy="선택한 담당 범위와 상태에 맞는 반성문이 없습니다." /> : <div className="table-wrap reflections-table-wrap">
         <table className="data-table reflections-table">
           <colgroup><col className="reflection-col-student" /><col className="reflection-col-reason" /><col className="reflection-col-points" /><col className="reflection-col-pages" /><col className="reflection-col-date" /><col className="reflection-col-deadline" /><col className="reflection-col-status" /><col className="reflection-col-action" /></colgroup>
-          <thead><tr><th>학생 · 담당</th><th>벌점 항목</th><th>벌점</th><th>페이지</th><th>발생일</th><th>제출기한</th><th>상태</th><th>조치</th></tr></thead>
+          <thead><tr><th>학생 · 학년 그룹</th><th>벌점 항목</th><th>벌점</th><th>페이지</th><th>발생일</th><th>제출기한</th><th>상태</th><th>조치</th></tr></thead>
           <tbody>{rows.map((reflection) => <tr key={reflection.id} data-testid={'row-reflection-' + reflection.id}>
-            <td><div className="reflection-identity"><Link className="table-link" href={'/students/' + reflection.coreStudentId} data-testid={'link-reflection-student-' + reflection.id}>{reflection.studentName}</Link><span className="reflection-grade">G{reflection.grade} · {reflection.assignedScope === 'ELEMENTARY' ? '초등' : reflection.assignedScope === 'MIDDLE' ? '중등' : '고등'}</span></div></td>
+            <td><div className="reflection-identity"><Link className="table-link" href={'/students/' + reflection.coreStudentId} data-testid={'link-reflection-student-' + reflection.id}>{reflection.studentName}</Link><span className="reflection-grade">G{reflection.grade} · {groups.find(group => group.grades.includes(reflection.grade))?.name ?? '학년 그룹 없음'}</span></div></td>
             <td><span className="reflection-reason" title={reflection.item}>{reflection.item}</span></td>
             <td className="weight-number danger-text reflection-numeric">{reflection.points}</td>
             <td className="reflection-numeric">{reflection.reflectionPages === null ? '—' : reflection.reflectionPages * (isDoubleReflection(reflection) ? 2 : 1)}</td>
             <td className="muted reflection-nowrap">{dateLabel(reflection.recordedAt)}</td>
             <td className="muted reflection-nowrap" title={reflection.deadlineChangeReason ? '연장 사유: ' + reflection.deadlineChangeReason : undefined}>{dateTimeLabel(reflection.actionDueAt)}</td>
             <td className="reflection-nowrap"><span title={reflection.submittedAt ? '제출 ' + dateTimeLabel(reflection.submittedAt) : undefined} className={'pill ' + (reflection.status === 'SUBMITTED' ? 'pill-positive' : reflection.status === 'DOUBLE' ? 'pill-negative' : 'pill-warning')}>{reflection.status === 'SUBMITTED' ? (isDoubleReflection(reflection) ? '2배 제출 완료' : '제출 완료') : reflection.status === 'DOUBLE' ? '2배 대상' : '미제출'}</span></td>
-            <td><div className="reflection-action">
-              <button className="btn btn-outline" disabled={update.isPending} onClick={() => {
-                update.mutate({ id: reflection.id, data: { submitted: !reflection.submitted } }, {
-                  onSuccess: () => {
-                    queryClient.invalidateQueries({ queryKey: getListReflectionsQueryKey() });
-                    queryClient.invalidateQueries({ queryKey: ['seondo-notice'] });
-                    queryClient.invalidateQueries({ queryKey: ['reports', 'daily-notice'] });
-                    queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-                    queryClient.invalidateQueries({ queryKey: ['students'] });
-                    notify(reflection.status === 'DOUBLE' ? '2배 제출 완료로 처리했습니다.' : reflection.submitted ? '미제출 상태로 변경했습니다.' : '반성문 제출 완료로 처리했습니다.');
-                  },
-                  onError: (error) => notify(errText(error), 'error'),
-                });
-              }} data-testid={'button-toggle-reflection-' + reflection.id}>{reflection.submitted ? '미제출로' : reflection.status === 'DOUBLE' ? '2배 제출 완료' : '제출 완료'}</button>
-            </div></td>
+            <td><div className="reflection-action">{submissionButton(reflection)}</div></td>
           </tr>)}</tbody>
         </table>
       </div>}
+      </>}
     </div>
   </div>;
 }
