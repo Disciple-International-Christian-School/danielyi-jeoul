@@ -28,7 +28,7 @@ begin
 end;
 $$;
 
-\ir ../pending/reflection_group_settings.sql
+\ir ../migrations/20261208083140_reflection_group_settings.sql
 
 insert into auth.users values
   ('10000000-0000-4000-8000-000000000001'), ('10000000-0000-4000-8000-000000000002'),

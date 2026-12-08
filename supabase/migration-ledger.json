@@ -553,6 +553,12 @@
       "name": "group_merit_entry",
       "status": "TRACKED",
       "file": "supabase/migrations/20261204002947_group_merit_entry.sql"
+    },
+    {
+      "version": "20261208083140",
+      "name": "reflection_group_settings",
+      "status": "TRACKED",
+      "file": "supabase/migrations/20261208083140_reflection_group_settings.sql"
     }
   ]
 }

@@ -2,12 +2,13 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
-## 2026-12-07 — Configurable reflection grade groups (pending rollout)
+## 2026-12-08 — Reflection search and grade groups
 
 - In the Reflection Queue, the SEONDO lead can set three, four, or five groups, name each one, and assign grades 1–12. Each grade belongs to one group. The saved settings are shared across accounts. A staff member's existing grade scope limits the records displayed in each group. [PR #75](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/75)
 - The default groups are elementary grades 1–6, middle grades 7–9, and high grades 10–12. Saved grade assignments take precedence.
-- The pending SQL enforces the existing SEONDO grade scope in reflection reads, submissions and notice entries. A middle-scope member handles grades 7–8. Grade 9 remains in the high-scope assignment even when it is displayed in the middle group. [Integration PR #76](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/76)
-- Browser and PostgreSQL checks covered grade reassignment, all supported group counts, conflicting edits, and staff permissions. Apply `supabase/pending/reflection_group_settings.sql` after checking the live migration ledger to enable settings. Before that migration, the queue uses its default three groups.
+- In the student roster, grades 1–6 display as elementary, grades 7–9 as middle, and grades 10–12 as high. In the reflection queue, partial-name search finds pending records, including double submissions. Staff can narrow results by the A/B suffix and submit a single record. [PR #68](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/68) and [PR #69](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/69)
+- Production migration `20261208083140_reflection_group_settings` stores the group settings and enforces the existing SEONDO grade scope in reflection reads, submissions and notice entries. A middle-scope member handles grades 7–8. Grade 9 remains in the high-scope assignment even when it is displayed in the middle group. [Integration PR #76](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/76)
+- Browser and PostgreSQL checks covered grade reassignment, all supported group counts, conflicting edits, and staff permissions. The production database verified a settings save in a rolled-back transaction.
 
 ## 2026-12-04 — Group merits and point-history filters
 

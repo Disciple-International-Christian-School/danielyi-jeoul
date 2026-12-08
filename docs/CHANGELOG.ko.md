@@ -2,12 +2,13 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
-## 2026-12-07 — 반성문 대상자 학년 그룹 설정 (배포 대기)
+## 2026-12-08 — 반성문 이름 검색 및 학년 그룹
 
 - 선도부장이 반성문 대상자에서 그룹 수를 3·4·5개로 정하고, 각 그룹의 이름과 1~12학년 배정을 수정할 수 있다. 한 학년은 한 그룹에 배정한다. 저장한 설정은 계정 간에 공유되며, 각 계정의 담당 범위에 해당하는 기록만 표시한다. [PR #75](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/75)
 - 기본 배정은 초등 1~6학년, 중등 7~9학년, 고등 10~12학년이다. 저장된 그룹 설정이 있으면 해당 배정을 따른다.
-- 적용 대기 SQL은 기존 선도부 담당 범위를 반성문 조회·제출 처리와 공지 항목에 적용한다. 중등 담당은 7~8학년을 처리한다. 9학년이 화면의 중등 그룹에 표시돼도 실제 담당은 고등이다. [통합 PR #76](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/76)
-- 브라우저와 PostgreSQL에서 학년 재배정, 그룹 수, 동시 수정 충돌과 선도부 권한을 검증했다. 운영 마이그레이션 원장을 확인한 뒤 `supabase/pending/reflection_group_settings.sql`을 적용하면 설정을 사용할 수 있다. 적용 전에는 기존 3개 그룹이 표시된다.
+- 학생 명부는 1~6학년을 초등, 7~9학년을 중등, 10~12학년을 고등으로 표시한다. 반성문 대상자에서 이름 일부를 입력하면 2배 제출 건을 포함한 미제출 기록이 표시된다. 이름의 A/B 표기로 범위를 좁히고 개별 기록을 제출 처리할 수 있다. [PR #68](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/68), [PR #69](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/69)
+- 운영 마이그레이션 `20261208083140_reflection_group_settings`는 그룹 설정을 저장하고 기존 선도부 담당 범위를 반성문 조회·제출 처리와 공지 항목에 적용한다. 중등 담당은 7~8학년을 처리한다. 9학년이 화면의 중등 그룹에 표시돼도 실제 담당은 고등이다. [통합 PR #76](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/76)
+- 브라우저와 PostgreSQL에서 학년 재배정, 그룹 수, 동시 수정 충돌과 선도부 권한을 검증했다. 운영 DB의 그룹 설정 저장도 롤백하는 트랜잭션에서 검증했다.
 
 ## 2026-12-04 — 단체 상점과 점수 이력 필터
 
