@@ -2,6 +2,14 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-08 — 반성문 이름 검색 및 학년 그룹
+
+- 선도부장이 반성문 대상자에서 그룹 수를 3·4·5개로 정하고, 각 그룹의 이름과 1~12학년 배정을 수정할 수 있다. 한 학년은 한 그룹에 배정한다. 저장한 설정은 계정 간에 공유되며, 각 계정의 담당 범위에 해당하는 기록만 표시한다. [PR #75](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/75)
+- 기본 배정은 초등 1~6학년, 중등 7~9학년, 고등 10~12학년이다. 저장된 그룹 설정이 있으면 해당 배정을 따른다.
+- 학생 명부는 1~6학년을 초등, 7~9학년을 중등, 10~12학년을 고등으로 표시한다. 반성문 대상자에서 이름 일부를 입력하면 2배 제출 건을 포함한 미제출 기록이 표시된다. 이름의 A/B 표기로 범위를 좁히고 개별 기록을 제출 처리할 수 있다. [PR #68](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/68), [PR #69](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/69)
+- 운영 마이그레이션 `20261208083140_reflection_group_settings`는 그룹 설정을 저장하고 기존 선도부 담당 범위를 반성문 조회·제출 처리와 공지 항목에 적용한다. 중등 담당은 7~8학년을 처리한다. 9학년이 화면의 중등 그룹에 표시돼도 실제 담당은 고등이다. [통합 PR #76](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/76)
+- 브라우저와 PostgreSQL에서 학년 재배정, 그룹 수, 동시 수정 충돌과 선도부 권한을 검증했다. 운영 DB의 그룹 설정 저장도 롤백하는 트랜잭션에서 검증했다.
+
 ## 2026-12-04 — 단체 상점과 점수 이력 필터
 
 - 점수 입력 화면에서 단체 벌점뿐 아니라 단체 상점도 원자적으로 입력할 수 있다. 서버가 현재 학년·반 명부와 관리자 담당 범위를 다시 확인하고 학생별 중복 방지 요청 ID를 만든다. 기존 단체 벌점 진입점은 유지하고, 운영 마이그레이션 `20261204002947_group_merit_entry`로 인증 사용자용 RPC를 추가했다.
@@ -1230,3 +1238,7 @@ Git에는 이름 목록을 넣지 않았다. 행 데이터는 Supabase에만 있
 - 주간 벌점 횟수·NET 기존 기준은 유지하며 사유를 각각 표기.
 - 17시 제출 기한과 제출 완료 후 자동 해제, 중복 주차 방지 검증.
 - 대시보드, 학생 상세, 주간 출력물 및 정기 조회 반영.
+
+## 2026-12-08 — 학생 명부의 9학년 표시
+
+- 학생 명부에는 초등 1~6학년, 중등 7~9학년, 고등 10~12학년으로 표시한다. [PR #68](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/68)

@@ -25,6 +25,10 @@ Later merits bringing the weekly NET to zero or positive deactivate related targ
 
 Canonical projection `v_reflection_eligible_penalties` combines creation-order running NET with current full-week NET, reused by reflection, point-record, daily-notice and student-summary views.
 
+## School levels in the student roster
+
+The roster labels grades 1–6 as elementary, 7–9 as middle school and 10–12 as high school.
+
 ## Notices, visual status, and responsibility scope — October 28
 
 Responsibility scopes are ELEMENTARY G1–6, MIDDLE G7–8, HIGH G9–12. Reflection and history access must agree. This routes staff work; it does not change student grade/enrollment.

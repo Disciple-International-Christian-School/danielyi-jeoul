@@ -4,7 +4,7 @@ import ts from 'typescript';
 
 const source = readFileSync(new URL('../src/lib/reflection-queue.ts', import.meta.url), 'utf8');
 const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { isDoubleReflection, reflectionIsOnNotice, reflectionMatchesFilter } =
+const { isDoubleReflection, normalizeReflectionName, reflectionIsOnNotice, reflectionMatchesFilter } =
   await import('data:text/javascript;base64,' + Buffer.from(javascript).toString('base64'));
 
 const day = '2026-11-18';
@@ -14,6 +14,12 @@ const pending = (overrides = {}) => ({
   dueAt: '2026-11-18T08:00:00Z', submittedAt: null, ...overrides,
 });
 const matches = (row, filter, managed = true) => reflectionMatchesFilter(row, filter, day, managed);
+
+const exampleNames = ['테스트학생 A', '테스트학생B'];
+const searchNames = query => exampleNames.filter(name => normalizeReflectionName(name).includes(normalizeReflectionName(query)));
+assert.deepEqual(searchNames('테스트학생'), exampleNames);
+assert.deepEqual(searchNames(' 학생ａ '), [exampleNames[0]]);
+assert.deepEqual(searchNames('학생 b'), [exampleNames[1]]);
 
 const standard = pending();
 assert.equal(matches(standard, 'TODAY'), true);

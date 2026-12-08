@@ -2,6 +2,14 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-08 — Reflection search and grade groups
+
+- In the Reflection Queue, the SEONDO lead can set three, four, or five groups, name each one, and assign grades 1–12. Each grade belongs to one group. The saved settings are shared across accounts. A staff member's existing grade scope limits the records displayed in each group. [PR #75](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/75)
+- The default groups are elementary grades 1–6, middle grades 7–9, and high grades 10–12. Saved grade assignments take precedence.
+- In the student roster, grades 1–6 display as elementary, grades 7–9 as middle, and grades 10–12 as high. In the reflection queue, partial-name search finds pending records, including double submissions. Staff can narrow results by the A/B suffix and submit a single record. [PR #68](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/68) and [PR #69](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/69)
+- Production migration `20261208083140_reflection_group_settings` stores the group settings and enforces the existing SEONDO grade scope in reflection reads, submissions and notice entries. A middle-scope member handles grades 7–8. Grade 9 remains in the high-scope assignment even when it is displayed in the middle group. [Integration PR #76](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/76)
+- Browser and PostgreSQL checks covered grade reassignment, all supported group counts, conflicting edits, and staff permissions. The production database verified a settings save in a rolled-back transaction.
+
 ## 2026-12-04 — Group merits and point-history filters
 
 - The point-entry form now supports atomic group merits as well as group demerits. The server rechecks the current grade or homeroom roster, applies the administrator's discipline scope, and derives one idempotent request per student. Production migration `20261204002947_group_merit_entry` added the authenticated RPC without changing the existing demerit-only entry point.
@@ -202,3 +210,7 @@ An unsubmitted double-reflection obligation after its 17:00 check deadline adds 
 - Verified supervisor `get_discipline_history` output increased from 160 post-cutover daily aggregates with no weekly rows to 1,033 rows (873 imported weekly + 160 daily aggregates). The student detail term-history panel and whole-school semester totals rely on this same API.
 - Kept current settlement `누적NET` and weekly discipline calculation distinct from retrospective semester totals; no point, reflection, punishment, or settlement rows were changed.
 - Production data restoration recorded as `LIVE_ONLY_DATA` in the migration ledger (version `20261102110207`).
+
+## 2026-12-08 — Grade 9 in the student roster
+
+- The roster labels grades 1–6 as elementary, 7–9 as middle school and 10–12 as high school. [PR #68](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/68)

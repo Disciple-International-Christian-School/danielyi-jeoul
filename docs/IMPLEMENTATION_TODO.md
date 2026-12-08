@@ -45,3 +45,7 @@ teacher and student records. Team reports use the existing SEONDO console role.
 - [x] Verify a registered teacher can sign in and load the student selector and personal history after the callback fix. [PR #60](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/60)
 - [x] Verify the first production midnight run on November 25. The job succeeded with zero due entries.
 - [ ] Verify the first real teacher entry posts once to the student ledger on its scheduled school day. See the [development journal](DEVELOPMENT_JOURNAL.md) for the rollout evidence.
+
+## Find a pending reflection by name
+
+On the reflection page, entering part of a student name shows pending records in the selected staff scope, including double submissions. An A or B suffix narrows the results. Staff can use the date and reason to choose the record to mark as submitted. Clearing the search restores the previous status tab.
