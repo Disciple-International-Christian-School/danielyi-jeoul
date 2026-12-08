@@ -2,6 +2,10 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09 — Point entry roster loading
+
+- Merit and demerit forms load student selection from the discipline roster. The selector shows students in name order. Group entry continues to validate the current roster on the server.
+
 ## 2026-12-08 — Reflection search and grade groups
 
 - In the Reflection Queue, the SEONDO lead can set three, four, or five groups, name each one, and assign grades 1–12. Each grade belongs to one group. The saved settings are shared across accounts. A staff member's existing grade scope limits the records displayed in each group. [PR #75](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/75)

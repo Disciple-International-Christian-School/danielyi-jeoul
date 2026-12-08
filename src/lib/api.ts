@@ -1068,6 +1068,39 @@ export function useListStudents() {
   return useQuery({ queryKey: getListStudentsQueryKey(), queryFn: fetchStudentSummaries, refetchInterval: 60_000 });
 }
 
+type PointEntryStudentRow = {
+  legacy_student_id: number;
+  core_student_id: string | null;
+  student_no: string | null;
+  name: string;
+  grade: number;
+  homeroom: string | null;
+};
+
+export function usePointEntryStudents() {
+  const { session } = useAuth();
+  return useQuery({
+    queryKey: ['point-entry-students', session?.user.id],
+    enabled: Boolean(session),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const rows = unwrap<PointEntryStudentRow[]>(
+        await supabase.from('v_discipline_students')
+          .select('legacy_student_id, core_student_id, student_no, name, grade, homeroom')
+          .order('name').order('legacy_student_id'),
+      );
+      return rows.map((row) => ({
+        id: row.legacy_student_id,
+        coreStudentId: row.core_student_id,
+        studentNo: row.student_no,
+        name: row.name,
+        grade: row.grade,
+        homeroom: row.homeroom,
+      }));
+    },
+  });
+}
+
 export function useGetDashboard() {
   return useQuery({
     queryKey: getGetDashboardQueryKey(),

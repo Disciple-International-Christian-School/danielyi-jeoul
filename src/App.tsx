@@ -96,6 +96,7 @@ import {
   useListPunishments,
   useListReflections,
   useListStudents,
+  usePointEntryStudents,
   useChangeAdminPassword,
   useProvisionAdminAccount,
   useSetDepartmentActive,
@@ -512,7 +513,7 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
   const queryClient = useQueryClient();
   const notify = useContext(NoticeContext);
   const { admin } = useAuth();
-  const students = useListStudents();
+  const students = usePointEntryStudents();
   const items = useListPointItems({ type, includeInactive: false });
   const create = useCreatePointRecord();
   const createGroup = useCreateGroupPoint();
