@@ -571,6 +571,12 @@
       "name": "reuse_full_scope_for_reflection_reads",
       "status": "TRACKED",
       "file": "supabase/migrations/20261209081412_reuse_full_scope_for_reflection_reads.sql"
+    },
+    {
+      "version": "20261209095817",
+      "name": "computer_penalties",
+      "status": "TRACKED",
+      "file": "supabase/migrations/20261209095817_computer_penalties.sql"
     }
   ]
 }

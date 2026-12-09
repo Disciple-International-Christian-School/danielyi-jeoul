@@ -2,6 +2,11 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09 — Computer supervisor demerits
+
+- A shared computer supervisor can select grade 7–12 students and computer rules 1–20 and 25, see the total, and submit a demerit for the next school day. The supervisor can view history and cancel same-day pending entries. Rule 8 uses an on-site warning with no warning log.
+- The discipline lead can create and manage the shared login. First use requires a password change. The server checks allowed rules and students and prevents general and group discipline entry by the computer account. Migration `20261209095817_computer_penalties` is applied. The integration starts from main and reuses the feature prepared in [PR #71](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/71).
+
 ## 2026-12-09 — Sign-in restoration and notice errors
 
 - Restoring a session waits for the matching administrator record before opening a protected route. A failed lookup has its own retry, and the permission screen follows a confirmed empty result.
