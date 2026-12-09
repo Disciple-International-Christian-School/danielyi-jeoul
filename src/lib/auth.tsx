@@ -4,6 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 
+import { computerLoginId } from '../../supabase/functions/_shared/computer-account';
 import type { DisciplineScope, Role } from './api';
 import { supabase } from './supabase';
 
@@ -35,7 +36,7 @@ interface AdminRow {
 }
 
 export function roleLabel(role: Role): string {
-  return role === 'SASAENG' ? '사생회' : '선도부';
+  return { SEONDO: '선도부', SASAENG: '사생회', COMPUTER: '컴감' }[role];
 }
 
 interface AuthContextValue {
@@ -93,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     adminRequest.current = controller;
     setLookup(null);
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('admins')
       .select('*')
       .eq('user_id', currentUserId)
@@ -101,6 +102,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .maybeSingle();
 
     if (controller.signal.aborted) return;
+    if (!error && !data) {
+      const supervisor = await supabase.from('computer_supervisors')
+        .select('id,user_id,is_active,must_change_password,last_password_changed_at')
+        .eq('user_id', currentUserId).abortSignal(controller.signal).maybeSingle();
+      if (controller.signal.aborted) return;
+      if (supervisor.error?.code !== 'PGRST205' && supervisor.error?.code !== '42P01') {
+        error = supervisor.error;
+      }
+      if (supervisor.data) {
+        data = { ...supervisor.data, role: 'COMPUTER', display_name: '컴감',
+          discipline_scope: null, is_lead: false, login_id: computerLoginId };
+      }
+    }
     const row = data as AdminRow | null;
     const admin = row ? {
       id: row.id,
