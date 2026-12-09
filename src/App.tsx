@@ -4,7 +4,7 @@ import { TeacherPortal } from '@/components/teacher-portal';
 import { SeondoSettlementRows } from '@/components/seondo-settlement';
 import { StudentHistory } from '@/components/point-history';
 import { WeeklyImportPage } from '@/components/weekly-import';
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -1039,12 +1039,27 @@ function ReflectionsPage() {
 }
 
 
+const noticeTypography = [
+  { key: 'title', label: '제목', size: 27 },
+  { key: 'note', label: '안내문', size: 16 },
+  { key: 'roster', label: '학생 명단', size: 12.5 },
+] as const;
+
+type NoticeTypographyTarget = typeof noticeTypography[number]['key'];
+
+const defaultNoticeTypography: Record<NoticeTypographyTarget, { size?: number; weight?: number }> = {
+  title: {}, note: {}, roster: {},
+};
+
 function ReportsPage() {
   const { admin } = useAuth();
   const notify = useContext(NoticeContext);
   const [mode, setMode] = useState<'DAILY' | 'WEEKLY' | 'MONTHLY'>('DAILY');
   const [noticeDate, setNoticeDate] = useState(today());
   const [noticeText, setNoticeText] = useState('');
+  const [printTypography, setPrintTypography] = useState(defaultNoticeTypography);
+  const [typographyTarget, setTypographyTarget] = useState<NoticeTypographyTarget>('title');
+  const [printSizeDraft, setPrintSizeDraft] = useState<string | null>(null);
   const [classFilter, setClassFilter] = useState('ALL');
   const [settlementPeriod, setSettlementPeriod] = useState('');
   const notice = useSeondoNotice(mode === 'DAILY' ? noticeDate : today());
@@ -1163,6 +1178,20 @@ function ReportsPage() {
     <span>출력 시각 {new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Seoul' }).format(new Date())}</span>
   </footer>;
 
+  const typographyStyle: CSSProperties = Object.fromEntries(noticeTypography.flatMap(({ key }) => {
+    const { size, weight } = printTypography[key];
+    return [
+      ['--notice-' + key + '-size', size === undefined ? undefined : size + 'px'],
+      ['--notice-' + key + '-weight', weight],
+    ];
+  }));
+  const printFormat = printTypography[typographyTarget];
+  const selectedPrintSize = printFormat.size ?? noticeTypography.find(({ key }) => key === typographyTarget)!.size;
+  const printBold = (printFormat.weight ?? (typographyTarget === 'title' ? 700 : 400)) >= 700;
+  function updatePrintFormat(change: Partial<typeof printFormat>) {
+    setPrintTypography(current => ({ ...current, [typographyTarget]: { ...current[typographyTarget], ...change } }));
+  }
+
   return <div className="report-page">
     <div className="screen-only">
       <PageHeader
@@ -1230,7 +1259,37 @@ function ReportsPage() {
     </div>
 
     <div className="screen-only field" style={{ margin: '20px 0' }}><label htmlFor="report-note">함께 출력할 안내문</label><textarea id="report-note" className="input" rows={4} maxLength={2000} value={noticeText} onChange={e => setNoticeText(e.target.value)} placeholder="제출 장소·준비물·추가 안내를 입력하세요." /></div>
-    <section className="print-sheet" data-testid="print-sheet">
+    {mode === 'DAILY' && <div className="screen-only notice-format-bar" role="group" aria-label="인쇄 글자 설정">
+      <label htmlFor="notice-format-target">인쇄 글자</label>
+      <select id="notice-format-target" className="select" aria-label="인쇄 글자 편집 대상"
+        value={typographyTarget} onChange={event => {
+          setTypographyTarget(event.target.value as NoticeTypographyTarget);
+          setPrintSizeDraft(null);
+        }}>
+        {noticeTypography.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+      </select>
+      <div className="notice-format-size">
+        <button type="button" aria-label="글자 크기 줄이기" title="글자 크기 줄이기" disabled={selectedPrintSize <= 9}
+          onClick={() => updatePrintFormat({ size: Math.max(9, selectedPrintSize - 1) })}>−</button>
+        <input type="text" inputMode="decimal" aria-label="글자 크기 (px)" title="글자 크기 (9~40px)"
+          value={printSizeDraft ?? selectedPrintSize}
+          onChange={event => {
+            const draft = event.target.value;
+            setPrintSizeDraft(draft);
+            const size = Number(draft);
+            if (/^\d+(?:\.\d+)?$/.test(draft) && size >= 9 && size <= 40) updatePrintFormat({ size });
+          }}
+          onBlur={() => setPrintSizeDraft(null)}
+          onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+        <button type="button" aria-label="글자 크기 늘리기" title="글자 크기 늘리기" disabled={selectedPrintSize >= 40}
+          onClick={() => updatePrintFormat({ size: Math.min(40, selectedPrintSize + 1) })}>+</button>
+      </div>
+      <button type="button" className="notice-format-bold" title="굵게" aria-label="굵게" aria-pressed={printBold}
+        onClick={() => updatePrintFormat({ weight: printBold ? 400 : 700 })}>B</button>
+      <button type="button" className="notice-format-reset"
+        onClick={() => { setPrintTypography(defaultNoticeTypography); setPrintSizeDraft(null); }}>기본값으로</button>
+    </div>}
+    <section className="print-sheet" style={mode === 'DAILY' ? typographyStyle : undefined} data-testid="print-sheet">
       {previewMode && <p className="muted" data-testid="notice-preview-disclaimer">
         실시간 반성문 대상 명단 · 상점 상쇄 반영. 페이지 수는 게시 전까지 변경될 수 있으며 게시 이후에는 고정됩니다.
       </p>}

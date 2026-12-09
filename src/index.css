@@ -311,6 +311,72 @@
 /* -------------------------------------------------------------------------- */
 
 .report-controls .field { min-width: 180px; }
+.notice-format-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 8px 10px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 12px;
+  background: hsl(var(--muted));
+  font-size: 13px;
+}
+.notice-format-bar label { padding: 0 4px; font-weight: 700; }
+.notice-format-bar .select { width: auto; min-height: 34px; padding-block: 4px; }
+.notice-format-size {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
+  background: hsl(var(--card));
+}
+.notice-format-bar button,
+.notice-format-size input {
+  min-height: 34px;
+  padding: 0 9px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.notice-format-bar button { cursor: pointer; border-radius: 6px; }
+.notice-format-bar button:hover { background: hsl(var(--accent)); }
+.notice-format-bar button:disabled { opacity: .5; cursor: default; }
+.notice-format-size button,
+.notice-format-bold { min-width: 34px; }
+.notice-format-size input {
+  width: 44px;
+  border-inline: 1px solid hsl(var(--border));
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.notice-format-bar :is(button, input, select):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+.notice-format-bar .notice-format-bold { font-size: 16px; font-weight: 750; }
+.notice-format-bold[aria-pressed="true"] {
+  background: hsl(var(--primary) / .16);
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / .35);
+}
+.notice-format-bar + .print-sheet { margin-top: 12px; }
+.daily-print-section .print-header h1 {
+  font-size: var(--notice-title-size, 27px);
+  font-weight: var(--notice-title-weight, 700);
+}
+.daily-print-section .print-notice-text {
+  font-size: var(--notice-note-size, 16px);
+  font-weight: var(--notice-note-weight, 400);
+  overflow-wrap: anywhere;
+}
+.daily-print-section .print-table th,
+.daily-print-section .print-reflection-status { font-size: var(--notice-roster-size, 12px); }
+.daily-print-section .print-table td { font-size: var(--notice-roster-size, 12.5px); }
+.daily-print-section .print-table td { font-weight: var(--notice-roster-weight, 400); }
+.daily-print-section .print-table th,
+.daily-print-section .print-table td strong { font-weight: var(--notice-roster-weight, 700); }
+.daily-print-section .print-reflection-status { font-weight: var(--notice-roster-weight, 750); }
+
 .print-sheet {
   margin: 28px auto 0;
   width: 100%;
