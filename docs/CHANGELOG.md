@@ -2,6 +2,10 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09 — Elementary weekly training after three penalties (pending rollout)
+
+- Include elementary students with three valid penalties in the same week as training candidates, even with NET zero. Keep staff confirmation, cancellation, and monthly settlement rules. [PR #72](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/72)
+
 ## 2026-12-04 — Group merits and point-history filters
 
 - The point-entry form now supports atomic group merits as well as group demerits. The server rechecks the current grade or homeroom roster, applies the administrator's discipline scope, and derives one idempotent request per student. Production migration `20261204002947_group_merit_entry` added the authenticated RPC without changing the existing demerit-only entry point.

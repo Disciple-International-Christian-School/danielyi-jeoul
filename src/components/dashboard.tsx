@@ -2,11 +2,13 @@ import { useMemo, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpenCheck, CalendarDays, Check, CircleCheck, Clock3, Dumbbell, FileClock, Search, ShieldAlert, Users, X } from 'lucide-react';
 import { Link } from 'wouter';
 import { reflectionIsOnNotice, usePointRecordArchive, type DepartmentMeritStatus, type DisciplineScope, type Reflection, type StudentSummary } from '@/lib/api';
+import { useTrainingReview } from '@/lib/training-review';
+import { shiftDate } from '@/lib/history';
 import './dashboard.css';
 import { PointHistory } from './point-history';
 
 type ReadState<T> = { data: T | undefined; loading: boolean; error: boolean };
-type Target = 'ALL' | 'PHYSICAL' | 'COMMITTEE';
+type Target = 'ALL' | 'COMMITTEE';
 type Props = {
   students: StudentSummary[];
   reflections: Reflection[];
@@ -18,10 +20,13 @@ type Props = {
 };
 
 const scopeLabels = { ALL: '전체 학년', ELEMENTARY: '초등', MIDDLE: '중등', HIGH: '고등' };
-const targetLabels: Array<[Target, string]> = [['ALL', '전체 학생'], ['PHYSICAL', '체력훈련 대상자'], ['COMMITTEE', '징계위원회 대상자']];
+const targetLabels: Array<[Target | 'PHYSICAL', string]> = [['ALL', '전체 학생'], ['PHYSICAL', '체력훈련 대상자'], ['COMMITTEE', '징계위원회 대상자']];
 const shortDate = (date: string) => new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', timeZone: 'Asia/Seoul' }).format(new Date(date + 'T12:00:00+09:00'));
 
 export function DashboardView({ students, reflections, calendar, scope, isLead, seondoActive, departments }: Props) {
+  const training = useTrainingReview(null);
+  const trainingWeek = training.data?.week;
+  const trainingPeriod = trainingWeek ? shortDate(trainingWeek) + ' ~ ' + shortDate(shiftDate(trainingWeek, 6)) : '최근 주간 결산';
   const [historyDate, setHistoryDate] = useState(calendar.date);
   const [hasSelectedDay, setHasSelectedDay] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -48,7 +53,7 @@ export function DashboardView({ students, reflections, calendar, scope, isLead, 
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return students.filter(student =>
-      (target === 'ALL' || (target === 'PHYSICAL' ? student.physicalTrainingRequired : student.committeeRequired))
+      (target === 'ALL' || student.committeeRequired)
       && (!needle || [student.name, student.studentNo, student.homeroom].some(value => value?.toLowerCase().includes(needle)))
     ).sort((a, b) => {
       // Respect the requested sort even when one student has no current score.
@@ -65,7 +70,7 @@ export function DashboardView({ students, reflections, calendar, scope, isLead, 
     { label: '반성문 대상자', value: personCount(row => reflectionIsOnNotice(row, calendar.date, calendar.date, seondoActive)), note: seondoActive ? '오늘 반성문 대상 · 게시 전 포함' : '오늘 발생·마감 + 이월 2배', icon: BookOpenCheck, href: '/reflections?view=TODAY', tone: 'normal' },
     { label: '반성문 미제출자', value: missing, note: '이전 날짜 포함 · 미제출 전체', icon: FileClock, href: '/reflections?view=MISSING', tone: 'watch' },
     { label: '2배 제출 대상자', value: personCount(row => row.isCurrentStudent && row.status === 'DOUBLE'), note: '미제출자 중 마감 경과', icon: Clock3, href: '/reflections?view=DOUBLE', tone: 'urgent' },
-    { label: '체력훈련 대상자', value: students.filter(row => row.physicalTrainingRequired).length, note: seondoActive ? '최근 주간 결산' : '초등 NET -8·2배 미제출 / 중고등 NET -8', icon: Dumbbell, target: 'PHYSICAL' as Target, tone: 'training' },
+    { label: '체력훈련 대상자', value: training.data?.students.length ?? students.filter(row => row.physicalTrainingRequired).length, note: trainingPeriod, icon: Dumbbell, href: '/training', tone: 'training' },
     { label: '징계위원회 대상자', value: students.filter(row => row.committeeRequired).length, note: seondoActive ? '최근 월간 결산 · 체력훈련 3회 이상' : '이번 학기 체력훈련 대상 3주 연속', icon: ShieldAlert, target: 'COMMITTEE' as Target, tone: 'normal' },
   ];
   const openTarget = (value: Target) => {
@@ -155,12 +160,13 @@ export function DashboardView({ students, reflections, calendar, scope, isLead, 
 
     <section className="desk-students" aria-labelledby="dashboard-students">
       <div className="desk-students-heading"><div><h2 id="dashboard-students" ref={listHeading} tabIndex={-1}>학생 생활점수<span className="desk-row-count" aria-live="polite">{rows.length}명</span></h2><p>주간 점수와 생활지도 상태를 확인합니다.</p></div><span className="desk-net-legend">주간 상벌NET = 상점 − 벌점</span></div>
-      <div className="desk-filter-bar"><div className="desk-filter-tabs" role="group" aria-label="대상자 필터">{targetLabels.map(([value, label]) => <button key={value} type="button" aria-pressed={target === value} className={target === value ? 'is-active' : ''} onClick={() => setTarget(value)}>{label}</button>)}</div>
+      <div className="desk-filter-bar"><div className="desk-filter-tabs" role="group" aria-label="대상자 필터">{targetLabels.map(([value, label]) => value === 'PHYSICAL'
+        ? <Link key={value} href="/training">{label}</Link> : <button key={value} type="button" aria-pressed={target === value} className={target === value ? 'is-active' : ''} onClick={() => setTarget(value)}>{label}</button>)}</div>
         <div className="desk-search-tools"><div className="search-box"><Search size={17} aria-hidden="true" /><input className="input" value={search} onChange={event => setSearch(event.target.value)} placeholder="이름 · 학번 · 반" aria-label="학생 검색" data-testid="input-dashboard-search" />{search && <button type="button" className="desk-clear-search" aria-label="검색어 지우기" onClick={() => setSearch('')}><X size={15} /></button>}</div><select className="select" value={sort} onChange={event => setSort(event.target.value as typeof sort)} aria-label="학생 정렬" data-testid="select-dashboard-sort"><option value="net">주간 상벌NET 낮은 순</option><option value="grade">학년/반 순</option><option value="name">이름 순</option></select></div>
       </div>
       <div className="table-wrap"><table className="data-table desk-student-table"><caption className="desk-sr-only">학생별 주간 상점, 벌점, 상벌NET 및 생활지도 상태</caption><thead><tr><th scope="col">학생</th><th scope="col">학년 / 반</th><th scope="col" className="desk-number">주간 상점</th><th scope="col" className="desk-number">주간 벌점</th><th scope="col" className="desk-number desk-net-cell">주간 상벌NET</th><th scope="col">상태</th></tr></thead><tbody>{rows.map(student => <tr key={student.id} data-testid={'row-dashboard-student-' + student.id}>
         <td><Link className="desk-student-identity" href={'/students/' + (student.coreStudentId ?? student.id)} data-testid={'link-dashboard-student-' + student.id}><span className="desk-student-avatar" aria-hidden="true">{student.name.slice(0, 1)}</span><span><strong>{student.name}</strong><small>{student.studentNo ?? '학번 미등록'}</small></span></Link></td><td>{student.homeroom ?? student.grade + '학년'}</td><td className="desk-number success-text">+{student.weeklyPositivePoints}</td><td className="desk-number">−{student.weeklyPenaltyPoints}</td><td className={'desk-number desk-net-cell' + (student.weeklyNetPenaltyPoints >= 8 ? ' danger-text' : '')}>{student.weeklyPositivePoints - student.weeklyPenaltyPoints}</td><td><div className="status-list">{student.statuses.length > 0 ? student.statuses.map(status => status === '체력훈련 대상'
-          ? <span className="desk-training-status" key={status}><span className="pill pill-training">{status}</span>
+          ? <span className="desk-training-status" key={status}><span className="pill pill-training">{status} · {trainingPeriod}</span>
             {student.physicalTrainingReasons.length > 0 && <small className="desk-training-reasons">사유: {student.physicalTrainingReasons.join(' · ')}</small>}
             </span>
           : <span className={'pill ' + (status === '반성문 2배 제출 대상' ? 'pill-negative' : 'pill-warning')} key={status}>{status}</span>) : <span className="desk-status-clear"><Check size={14} />양호</span>}</div></td>

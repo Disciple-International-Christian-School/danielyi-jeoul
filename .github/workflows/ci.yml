@@ -122,3 +122,12 @@ jobs:
             -f supabase/migrations/20261120153500_cancelled_notice_live_queue.sql \
             -f supabase/migrations/*_same_day_merit_offsets.sql \
             -f supabase/tests/seondo_same_day_merit_offsets.sql
+      - name: Exercise training review permissions, cancellation and month close
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/20261117103821_november_hybrid_transition_candidates.sql \
+            -f supabase/tests/fixtures/training_review.sql \
+            -f supabase/pending/training_confirmations.sql \
+            -f supabase/tests/training_confirmations.sql

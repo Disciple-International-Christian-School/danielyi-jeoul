@@ -1,6 +1,7 @@
 import { TestProfilePage, TestProfileResults, findTestProfiles } from '@/components/test-profiles';
 import { TeacherHistory } from '@/components/teacher-points';
 import { TeacherPortal } from '@/components/teacher-portal';
+import { TrainingReviewPage } from '@/components/training-review';
 import { SeondoSettlementRows } from '@/components/seondo-settlement';
 import { StudentHistory } from '@/components/point-history';
 import { WeeklyImportPage } from '@/components/weekly-import';
@@ -16,6 +17,7 @@ import {
   ChevronLeft,
   CircleHelp,
   Database,
+  Dumbbell,
   FileSpreadsheet,
   Gauge,
   LayoutDashboard,
@@ -266,6 +268,7 @@ function AppShell({ children, role }: { children: ReactNode; role: Role }) {
     { href: '/points/positive/items', label: '상점항목관리', icon: SlidersHorizontal, roles: ['SEONDO'] as Role[], leadOnly: false, group: 'work', child: true },
     { href: '/points/negative', label: '벌점 입력', icon: ArrowDownRight, roles: ['SEONDO'] as Role[], leadOnly: false, group: 'work', child: false },
     { href: '/points/negative/items', label: '벌점항목관리', icon: SlidersHorizontal, roles: ['SEONDO'] as Role[], leadOnly: false, group: 'work', child: true },
+    { href: '/training', label: '체력훈련 대상자', icon: Dumbbell, roles: ['SEONDO'] as Role[], leadOnly: false, group: 'work', child: false },
     { href: '/reflections', label: '반성문 대상자', icon: BookOpenCheck, roles: ['SEONDO'] as Role[], leadOnly: false, group: 'work', child: false },
     { href: '/reports', label: '공지·출력', icon: Printer, roles: ['SEONDO'] as Role[], leadOnly: false, group: 'work', child: false },
     { href: '/students', label: '학생 명부', icon: Users, roles: ['SEONDO'] as Role[], leadOnly: false, group: 'work', child: false },
@@ -1858,6 +1861,8 @@ function AuditLogPage() {
     reflection_records: '반성문',
     punishments: '처분',
     settlement_periods: '정산기간',
+    seondo_weekly_training: '체력훈련 확정·취소',
+    seondo_training_month: '체력훈련 월간 마감',
   }[entity] ?? entity);
 
   const pretty = (value: Record<string, unknown> | null) =>
@@ -2477,6 +2482,7 @@ function ProtectedRoutes() {
     <Route path="/points/positive" component={() => <RoleGate role="SEONDO"><PointEntryPage type="POSITIVE" /></RoleGate>} />
     <Route path="/points/negative/items" component={() => <RoleGate role="SEONDO"><PointItemsPage type="NEGATIVE" /></RoleGate>} />
     <Route path="/points/negative" component={() => <RoleGate role="SEONDO"><PointEntryPage type="NEGATIVE" /></RoleGate>} />
+    <Route path="/training" component={() => <RoleGate role="SEONDO"><TrainingReviewPage /></RoleGate>} />
     <Route path="/reflections" component={() => <RoleGate role="SEONDO"><ReflectionsPage /></RoleGate>} />
     <Route path="/reports" component={() => <RoleGate role="SEONDO"><ReportsPage /></RoleGate>} />
     <Route path="/history/import" component={() => <LeadGate><WeeklyImportPage /></LeadGate>} />

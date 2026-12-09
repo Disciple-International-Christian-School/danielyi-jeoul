@@ -1275,7 +1275,7 @@ export interface SeondoSettlement {
   period_start: string;
   closes_at: string;
   delivered_at: string | null;
-  students: { name: string; grade: number; homeroom: string | null; net?: number; reasons?: string[]; count?: number }[];
+  students: { name: string; grade: number; homeroom: string | null; net?: number; reasons?: string[]; confirmed?: boolean; count?: number }[];
 }
 
 export function useSeondoSettlement(kind: 'WEEKLY' | 'MONTHLY', period: string | null, enabled: boolean) {
