@@ -565,6 +565,12 @@
       "name": "optimize_frozen_seondo_notice_reads",
       "status": "TRACKED",
       "file": "supabase/migrations/20261209002252_optimize_frozen_seondo_notice_reads.sql"
+    },
+    {
+      "version": "20261209081412",
+      "name": "reuse_full_scope_for_reflection_reads",
+      "status": "TRACKED",
+      "file": "supabase/migrations/20261209081412_reuse_full_scope_for_reflection_reads.sql"
     }
   ]
 }
