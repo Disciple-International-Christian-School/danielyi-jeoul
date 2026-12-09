@@ -2,6 +2,12 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09 — Console read reliability
+
+- The dashboard and reflection queue share today's notice response. Reflection lists request current students only, and statement timeouts on these reads no longer trigger immediate automatic retries.
+- The roster and dormitory sanction form use the same roster data as the point-entry forms. The dashboard and reflection queue identify the last successful data when refreshing fails.
+- Print controls stay available for changing the report date after a read fails. Printing and finalization require a successful response for the selected date. [Production audit](PERFORMANCE_AUDIT_2026-12-09.md)
+
 ## 2026-12-09 — Point entry roster loading
 
 - Merit and demerit forms load student selection from the discipline roster. The selector shows students in name order. Group entry continues to validate the current roster on the server.

@@ -49,6 +49,7 @@ import {
   getListPointRecordsQueryKey,
   getListPunishmentsQueryKey,
   getListReflectionsQueryKey,
+  getDisciplineRosterQueryKey,
   getWeeklyDisciplineReportQueryKey,
   getListStudentsQueryKey,
   getCoreMigrationReadinessQueryKey,
@@ -96,7 +97,7 @@ import {
   useListPunishments,
   useListReflections,
   useListStudents,
-  usePointEntryStudents,
+  useDisciplineRoster,
   useChangeAdminPassword,
   useProvisionAdminAccount,
   useSetDepartmentActive,
@@ -367,12 +368,15 @@ function DashboardPage() {
   // The dashboard computes its cards from student/reflection rows. Do not run
   // v_dashboard_counts (which recomputes the costly student summary 3 times).
   const students = useListStudents();
-  const reflections = useListReflections();
+  const reflections = useListReflections(notice.data);
   const departmentStatus = useDepartmentMeritStatus();
   const { admin } = useAuth();
   if (students.isLoading || reflections.isLoading || notice.isLoading) return <LoadingState />;
-  if (students.isError || reflections.isError || notice.isError || !students.data) return <ErrorState error={students.error ?? reflections.error ?? notice.error} retry={() => { students.refetch(); reflections.refetch(); notice.refetch(); }} />;
-  return <DashboardView
+  const refresh = () => { students.refetch(); reflections.refetch(); notice.refetch(); };
+  const error = students.error ?? reflections.error ?? notice.error;
+  if (!students.data || !reflections.data || !notice.data) return <ErrorState error={error} retry={refresh} />;
+  return <>{error && <p role="status" className="muted">최신 정보를 불러오지 못했습니다. 마지막 조회 결과를 표시합니다. <button type="button" className="btn btn-outline" onClick={refresh}>다시 불러오기</button></p>}
+  <DashboardView
     students={students.data.filter(student => matchesDisciplineScope(student.grade, admin?.disciplineScope))}
     reflections={(reflections.data ?? []).filter(reflection => matchesDisciplineScope(reflection.grade, admin?.disciplineScope))}
     calendar={dashboardCalendar()}
@@ -380,7 +384,7 @@ function DashboardPage() {
     scope={admin?.disciplineScope}
     isLead={Boolean(admin?.isLead)}
     departments={{ data: departmentStatus.data, loading: departmentStatus.isLoading, error: departmentStatus.isError }}
-  />;
+  /></>;
 }
 
 function SasaengDashboardPage() {
@@ -405,7 +409,7 @@ function SasaengDashboardPage() {
 }
 
 function StudentsPage() {
-  const students = useListStudents();
+  const students = useDisciplineRoster();
   const [search, setSearch] = useState('');
   const needle = search.trim().toLowerCase();
   const rows = (students.data ?? []).filter((student) =>
@@ -513,7 +517,7 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
   const queryClient = useQueryClient();
   const notify = useContext(NoticeContext);
   const { admin } = useAuth();
-  const students = usePointEntryStudents();
+  const students = useDisciplineRoster();
   const items = useListPointItems({ type, includeInactive: false });
   const create = useCreatePointRecord();
   const createGroup = useCreateGroupPoint();
@@ -879,11 +883,13 @@ function ReflectionsPage() {
   const [groupFilter, setGroupFilter] = useState<string | null>(null);
   const [editingGroups, setEditingGroups] = useState<ReflectionGroupSettings | null>(null);
   const groupSettings = useReflectionGroups();
-  const reflections = useListReflections();
+  const reflections = useListReflections(notice.data);
   const update = useUpdateReflection();
 
   if (reflections.isLoading || notice.isLoading || groupSettings.isLoading) return <LoadingState />;
-  if (reflections.isError || notice.isError) return <ErrorState error={reflections.error ?? notice.error} retry={() => { reflections.refetch(); notice.refetch(); }} />;
+  const refresh = () => { reflections.refetch(); notice.refetch(); };
+  const error = reflections.error ?? notice.error;
+  if (!reflections.data || !notice.data) return <ErrorState error={error} retry={refresh} />;
 
   const filterLabels: Array<[ReflectionListFilter, string]> = [
     ['ALL', '전체 기록'], ['TODAY', '오늘 대상'], ['MISSING', '미제출 전체'],
@@ -912,7 +918,7 @@ function ReflectionsPage() {
 
   function submissionButton(reflection: Reflection) {
     const label = reflection.submitted ? '미제출로' : reflection.status === 'DOUBLE' ? '2배 제출 완료' : '제출 완료';
-    return <button type="button" className="btn btn-outline" disabled={update.isPending}
+    return <button type="button" className="btn btn-outline" disabled={update.isPending || Boolean(error)}
       aria-label={`${reflection.studentName} · ${reflection.item} · ${dateLabel(reflection.recordedAt)} · ${label}`}
       data-testid={'button-toggle-reflection-' + reflection.id}
       onClick={() => update.mutate({ id: reflection.id, data: { submitted: !reflection.submitted } }, {
@@ -939,6 +945,7 @@ function ReflectionsPage() {
         ? '유효한 상점은 벌점이 낮은 항목부터 차감합니다. 게시한 날 중고등 17시, 게시 후 다음 등교일 초등 08:20까지 제출합니다.'
         : '벌점 부과 시 NET이 음수인 건이 대상입니다. 당일 상점으로 기한 내 NET이 0 이상이 되면 면제됩니다. 초등 마감은 다음 등교일 08:20, 중고등 기본 마감은 당일 17시입니다.'}
     />
+    {error && <p role="status" className="muted">최신 정보를 불러오지 못했습니다. 마지막 조회 결과를 표시합니다. 제출 처리를 하려면 다시 불러오세요. <button type="button" className="btn btn-outline" onClick={refresh}>다시 불러오기</button></p>}
 
     <div className="card card-pad" style={{ marginTop: 30 }}>
       <div className="section-row" style={{ marginTop: 0 }}>
@@ -1032,28 +1039,40 @@ function ReportsPage() {
   const [noticeText, setNoticeText] = useState('');
   const [classFilter, setClassFilter] = useState('ALL');
   const [settlementPeriod, setSettlementPeriod] = useState('');
-  const notice = useSeondoNotice(mode === 'DAILY' ? noticeDate : today());
+  const currentDay = today();
+  const notice = useSeondoNotice(mode === 'DAILY' ? noticeDate : currentDay);
   const noticeAction = useSeondoNoticeAction();
   const managedDate = Boolean(notice.data?.managed_date);
   const finalizedReport = mode !== 'DAILY' && Boolean(notice.data?.active);
   const settlement = useSeondoSettlement(mode === 'MONTHLY' ? 'MONTHLY' : 'WEEKLY',
     settlementPeriod ? (mode === 'MONTHLY' ? settlementPeriod + '-01' : settlementPeriod) : null,
     finalizedReport && Boolean(admin?.isLead));
-  const todayNotice = mode === 'DAILY' && noticeDate === today();
+  const todayNotice = mode === 'DAILY' && noticeDate === currentDay;
   const noticeSelection = notice.data
-    ? selectNoticeForDay(notice.data, mode === 'DAILY' ? noticeDate : today(), todayNotice)
+    ? selectNoticeForDay(notice.data, mode === 'DAILY' ? noticeDate : currentDay, todayNotice)
     : null;
   const batch = noticeSelection?.valid ? notice.data?.batch : null;
   const actionTitle = batch ? '게시 확정' : '출력 마감 확정';
   const previewMode = Boolean(noticeSelection?.preview);
   const blockedByDraft = todayNotice ? notice.data?.blocked_by_unpublished_day : null;
 
-  const daily = useListReflections(mode === 'DAILY' && notice.isSuccess && !managedDate);
+  const legacyDaily = mode === 'DAILY' && notice.isSuccess && !managedDate;
+  const needsCurrentLegacyNotice = legacyDaily && !todayNotice;
+  const currentLegacyNotice = useSeondoNotice(currentDay, needsCurrentLegacyNotice);
+  const daily = useListReflections(todayNotice ? notice.data : currentLegacyNotice.data, legacyDaily);
   const weekly = useWeeklyDisciplineReport(mode === 'WEEKLY' && notice.isSuccess && !finalizedReport && Boolean(admin?.isLead));
 
   const reportQuery = mode === 'DAILY' ? (managedDate ? notice : daily) : finalizedReport ? settlement : weekly;
-  const loading = notice.isLoading || reportQuery.isLoading || (mode === 'DAILY' && notice.isSuccess && !noticeSelection?.valid);
-  const error = notice.error ?? reportQuery.error;
+  const loading = notice.isLoading || reportQuery.isLoading || (needsCurrentLegacyNotice && currentLegacyNotice.isLoading)
+    || (mode === 'DAILY' && notice.isSuccess && !noticeSelection?.valid);
+  const error = notice.error ?? reportQuery.error ?? (needsCurrentLegacyNotice ? currentLegacyNotice.error : null);
+  const printingBlocked = loading || Boolean(error) || !noticeSelection?.valid || notice.isFetching || reportQuery.isFetching
+    || (needsCurrentLegacyNotice && currentLegacyNotice.isFetching);
+  const retry = () => {
+    if (notice.isError || reportQuery === notice) notice.refetch();
+    else if (needsCurrentLegacyNotice && currentLegacyNotice.isError) currentLegacyNotice.refetch();
+    else reportQuery.refetch();
+  };
 
   const scopeMatchesGrade = (grade: number) =>
     admin?.disciplineScope == null
@@ -1067,7 +1086,7 @@ function ReportsPage() {
       id: row.reflection_id, studentName: row.student_name, grade: row.grade, homeroom: row.homeroom,
       item: row.item, recordedAt: row.occurred_on, pages: row.pages, double: row.is_double, dueAt: row.due_at,
     }))
-    : (daily.data ?? []).filter(row => reflectionIsOnNotice(row, noticeDate, today())).map(row => ({
+    : (daily.data ?? []).filter(row => reflectionIsOnNotice(row, noticeDate, currentDay)).map(row => ({
       id: row.id, studentName: row.studentName, grade: row.grade, homeroom: row.homeroom,
       item: row.item, recordedAt: row.recordedAt,
       pages: row.reflectionPages === null ? null : row.reflectionPages * (row.status === 'DOUBLE' ? 2 : 1),
@@ -1121,9 +1140,6 @@ function ReportsPage() {
     setSettlementPeriod('');
   };
 
-  if (loading) return <LoadingState />;
-  if (error) return <ErrorState error={error} retry={() => { notice.refetch(); reportQuery.refetch(); }} />;
-
   const weekStart = weeklyRows[0]?.weekStart ?? null;
   const settlementLabel = weeklyRows.find((row) => row.settlementPeriodLabel)?.settlementPeriodLabel ?? '열린 정산기간 없음';
 
@@ -1133,7 +1149,7 @@ function ReportsPage() {
         eyebrow="통지 · 보고"
         title="공지·출력"
         copy={notice.data?.active ? '일일 반성문 공지와 확정된 주간·월간 결산을 조회합니다.' : '오늘 발생하거나 마감되는 반성문과 이전 날짜에서 이월된 2배 제출 대상을 공지합니다.'}
-        action={<button className="btn btn-primary" disabled={mode === 'DAILY' && managedDate && !batch} onClick={() => window.print()} data-testid="button-print-report"><Printer size={15} /> 인쇄</button>}
+        action={<button className="btn btn-primary" disabled={printingBlocked || (mode === 'DAILY' && managedDate && !batch)} onClick={() => window.print()} data-testid="button-print-report"><Printer size={15} /> 인쇄</button>}
       />
 
       {mode === 'DAILY' && (notice.data?.pending_after_cutoff_count ?? 0) > 0 && <p className="subheading">
@@ -1165,7 +1181,7 @@ function ReportsPage() {
             </select>
           </div>
         </div>
-        {mode === 'DAILY' && managedDate && <div className="section-row">
+        {mode === 'DAILY' && managedDate && !loading && !error && <div className="section-row">
           <div>
             {blockedByDraft && !batch && <p className="muted" role="status" data-testid="notice-unpublished-draft-warning">
               {blockedByDraft} 미게시 초안은 이전 날짜 기록으로 보관됩니다. 오늘 출력 마감 및 게시는 독립적으로 진행할 수 있습니다.
@@ -1181,7 +1197,7 @@ function ReportsPage() {
             {todayNotice && batch && !batch.published_at && <p className="muted">명단을 인쇄해 게시한 뒤 게시를 확정해 주세요.</p>}
           </div>
           {todayNotice && admin?.isLead && !batch?.published_at &&
-            <button className="btn btn-outline" disabled={!canFinalizeDailyNotice(notice.data, noticeDate, today(), Boolean(admin?.isLead), noticeAction.isPending)} onClick={() => {
+            <button className="btn btn-outline" disabled={printingBlocked || !canFinalizeDailyNotice(notice.data, noticeDate, currentDay, Boolean(admin?.isLead), noticeAction.isPending)} onClick={() => {
               if (batch && !window.confirm('게시판에 이 명단을 게시했나요?')) return;
               noticeAction.mutate(Boolean(batch), {
                 onSuccess: () => notify(batch ? '공지 게시를 확정했습니다.' : '출력 마감 시각을 확정했습니다.'),
@@ -1192,8 +1208,11 @@ function ReportsPage() {
       </div>
     </div>
 
+    {error ? <div className="screen-only"><ErrorState error={error} retry={retry} /></div>
+      : loading ? <div className="screen-only"><LoadingState /></div>
+      : noticeSelection?.valid && <>
     <div className="screen-only field" style={{ margin: '20px 0' }}><label htmlFor="report-note">함께 출력할 안내문</label><textarea id="report-note" className="input" rows={4} maxLength={2000} value={noticeText} onChange={e => setNoticeText(e.target.value)} placeholder="제출 장소·준비물·추가 안내를 입력하세요." /></div>
-    <section className="print-sheet" data-testid="print-sheet">
+    <section className={'print-sheet' + (printingBlocked ? ' screen-only' : '')} data-testid="print-sheet">
       <header className="print-header">
         <div>
           <div className="print-kicker">DISCIPLE INTERNATIONAL CHRISTIAN SCHOOL</div>
@@ -1281,6 +1300,7 @@ function ReportsPage() {
         <span>출력 시각 {new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Seoul' }).format(new Date())}</span>
       </footer>
     </section>
+    </>}
   </div>;
 }
 
@@ -1313,6 +1333,7 @@ function CoreSetupPage() {
     queryClient.invalidateQueries({ queryKey: getStudentSummaryCoreParityQueryKey() });
     queryClient.invalidateQueries({ queryKey: getCoreStudentReadinessQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGrade9AssignmentsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getDisciplineRosterQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListStudentsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
     queryClient.invalidateQueries({ queryKey: ['reports'] });
@@ -1970,7 +1991,7 @@ function PunishmentsPage() {
   const queryClient = useQueryClient();
   const notify = useContext(NoticeContext);
   const { admin } = useAuth();
-  const students = useListStudents();
+  const students = useDisciplineRoster();
   const punishments = useListPunishments();
   const create = useCreatePunishment();
   const setViolation = useSetPunishmentViolation();
