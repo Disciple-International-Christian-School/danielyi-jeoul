@@ -10,6 +10,7 @@ type Target = 'ALL' | 'PHYSICAL' | 'COMMITTEE';
 type Props = {
   students: DashboardStudent[];
   reflections: Reflection[];
+  reflectionsReady: boolean;
   calendar: { date: string; label: string; weekLabel: string };
   scope?: DisciplineScope | null;
   isLead: boolean;
@@ -21,7 +22,7 @@ const scopeLabels = { ALL: '전체 학년', ELEMENTARY: '초등', MIDDLE: '중�
 const targetLabels: Array<[Target, string]> = [['ALL', '전체 학생'], ['PHYSICAL', '체력훈련 대상자'], ['COMMITTEE', '징계위원회 대상자']];
 const shortDate = (date: string) => new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', timeZone: 'Asia/Seoul' }).format(new Date(date + 'T12:00:00+09:00'));
 
-export function DashboardView({ students, reflections, calendar, scope, isLead, seondoActive, departments }: Props) {
+export function DashboardView({ students, reflections, reflectionsReady, calendar, scope, isLead, seondoActive, departments }: Props) {
   const [historyDate, setHistoryDate] = useState(calendar.date);
   const [hasSelectedDay, setHasSelectedDay] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -59,7 +60,8 @@ export function DashboardView({ students, reflections, calendar, scope, isLead, 
         || a.name.localeCompare(b.name, 'ko');
     });
   }, [students, search, sort, target]);
-  const personCount = (predicate: (reflection: Reflection) => boolean) => new Set(reflections.filter(predicate).map(row => row.coreStudentId)).size;
+  const personCount = (predicate: (reflection: Reflection) => boolean) => reflectionsReady
+    ? new Set(reflections.filter(predicate).map(row => row.coreStudentId)).size : null;
   const missing = personCount(row => row.isCurrentStudent && row.status !== 'SUBMITTED');
   const metrics = [
     { label: '반성문 대상자', value: personCount(row => reflectionIsOnNotice(row, calendar.date, calendar.date, seondoActive)), note: seondoActive ? '오늘 반성문 대상 · 게시 전 포함' : '오늘 발생·마감 + 이월 2배', icon: BookOpenCheck, href: '/reflections?view=TODAY', tone: 'normal' },
@@ -97,8 +99,8 @@ export function DashboardView({ students, reflections, calendar, scope, isLead, 
 
     <section className="desk-overview" aria-label="생활지도 대상자 현황">
       {metrics.map(({ label, value, note, icon: Icon, href, target: metricTarget, tone }, index) => {
-        const content = <><span className="desk-metric-top"><span>{label}</span><Icon size={19} aria-hidden="true" /></span><span className="desk-metric-number">{value}<small>명</small></span><span className="desk-metric-note">{note}</span><span className="desk-metric-bottom">명단 확인<ArrowRight size={15} aria-hidden="true" /></span></>;
-        const className = 'desk-metric ' + (value > 0 ? 'desk-metric-' + tone : '');
+        const content = <><span className="desk-metric-top"><span>{label}</span><Icon size={19} aria-hidden="true" /></span><span className="desk-metric-number">{value ?? '—'}{value !== null && <small>명</small>}</span><span className="desk-metric-note">{value === null ? '반성문 확인 대기' : note}</span><span className="desk-metric-bottom">명단 확인<ArrowRight size={15} aria-hidden="true" /></span></>;
+        const className = 'desk-metric ' + (value !== null && value > 0 ? 'desk-metric-' + tone : '');
         return href ? <Link href={href} key={label} className={className} data-testid={'card-metric-' + index}>{content}</Link>
           : <button key={label} type="button" className={className} onClick={() => openTarget(metricTarget!)} data-testid={'card-metric-' + index}>{content}</button>;
       })}

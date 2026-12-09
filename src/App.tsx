@@ -341,7 +341,8 @@ function LoadingState() {
   return <div className="app-loading"><div className="loading-stack"><div className="skeleton" /><div className="skeleton" /><div className="skeleton" /></div></div>;
 }
 function ErrorState({ error, retry }: { error: unknown; retry: () => void }) {
-  return <div className="error-box"><AlertTriangle size={24} /><p>{errText(error)}</p><button className="btn btn-outline" onClick={retry} data-testid="button-retry"><RefreshCw size={14} /> 다시 시도</button></div>;
+  const message = errText(error);
+  return <div className="error-box"><AlertTriangle size={24} /><p>{/statement timeout/i.test(message) ? '조회 시간이 초과됐습니다. 다시 시도해 주세요.' : message}</p><button className="btn btn-outline" onClick={retry} data-testid="button-retry"><RefreshCw size={14} /> 다시 시도</button></div>;
 }
 function EmptyState({ title, copy }: { title: string; copy: string }) {
   return <div className="empty-state"><Database size={28} /><strong>{title}</strong><p>{copy}</p></div>;
@@ -371,14 +372,16 @@ function DashboardPage() {
   const reflections = useListReflections(notice.data);
   const departmentStatus = useDepartmentMeritStatus();
   const { admin } = useAuth();
-  if (students.isLoading || reflections.isLoading || notice.isLoading) return <LoadingState />;
+  if (students.isLoading) return <LoadingState />;
   const refresh = () => { students.refetch(); reflections.refetch(); notice.refetch(); };
   const error = students.error ?? reflections.error ?? notice.error;
-  if (!students.data || !reflections.data || !notice.data) return <ErrorState error={error} retry={refresh} />;
-  return <>{error && <p role="status" className="muted">최신 정보를 불러오지 못했습니다. 마지막 조회 결과를 표시합니다. <button type="button" className="btn btn-outline" onClick={refresh}>다시 불러오기</button></p>}
+  if (!students.data) return <ErrorState error={students.error} retry={() => students.refetch()} />;
+  const reflectionsReady = Boolean(reflections.data && notice.data && !reflections.error && !notice.error);
+  return <>{error && <p role="status" className="muted">일부 정보를 갱신하지 못했습니다. 확인된 항목을 표시합니다. <button type="button" className="btn btn-outline" onClick={refresh}>다시 불러오기</button></p>}
   <DashboardView
     students={students.data.filter(student => matchesDisciplineScope(student.grade, admin?.disciplineScope))}
     reflections={(reflections.data ?? []).filter(reflection => matchesDisciplineScope(reflection.grade, admin?.disciplineScope))}
+    reflectionsReady={reflectionsReady}
     calendar={dashboardCalendar()}
     seondoActive={Boolean(notice.data?.active)}
     scope={admin?.disciplineScope}
@@ -886,10 +889,11 @@ function ReflectionsPage() {
   const reflections = useListReflections(notice.data);
   const update = useUpdateReflection();
 
-  if (reflections.isLoading || notice.isLoading || groupSettings.isLoading) return <LoadingState />;
+  if (reflections.isLoading || groupSettings.isLoading) return <LoadingState />;
   const refresh = () => { reflections.refetch(); notice.refetch(); };
   const error = reflections.error ?? notice.error;
-  if (!reflections.data || !notice.data) return <ErrorState error={error} retry={refresh} />;
+  if (!reflections.data) return <ErrorState error={reflections.error} retry={() => reflections.refetch()} />;
+  const noticeReady = Boolean(notice.data && !notice.error);
 
   const filterLabels: Array<[ReflectionListFilter, string]> = [
     ['ALL', '전체 기록'], ['TODAY', '오늘 대상'], ['MISSING', '미제출 전체'],
@@ -904,9 +908,10 @@ function ReflectionsPage() {
     && (!selectedGroup || selectedGroup.grades.includes(reflection.grade))
   );
   const isManagedToday = Boolean(notice.data?.managed_date);
-  const nameQuery = normalizeReflectionName(nameSearch);
+  const nameQuery = noticeReady ? normalizeReflectionName(nameSearch) : '';
+  const selectedFilter = noticeReady ? filter : 'SUBMITTED';
   const rows = scopedReflections.filter(reflection =>
-    reflectionMatchesFilter(reflection, nameQuery ? 'MISSING' : filter, currentDay, isManagedToday)
+    reflectionMatchesFilter(reflection, nameQuery ? 'MISSING' : selectedFilter, currentDay, isManagedToday)
     && (!nameQuery || normalizeReflectionName(reflection.studentName).includes(nameQuery)));
   const filterDescription: Record<ReflectionListFilter, string> = {
     ALL: '현재 재학생의 반성문 기록을 모두 표시합니다. 상점으로 면제된 0페이지 항목은 제외합니다.',
@@ -918,7 +923,7 @@ function ReflectionsPage() {
 
   function submissionButton(reflection: Reflection) {
     const label = reflection.submitted ? '미제출로' : reflection.status === 'DOUBLE' ? '2배 제출 완료' : '제출 완료';
-    return <button type="button" className="btn btn-outline" disabled={update.isPending || Boolean(error)}
+    return <button type="button" className="btn btn-outline" disabled={update.isPending || Boolean(error) || !noticeReady}
       aria-label={`${reflection.studentName} · ${reflection.item} · ${dateLabel(reflection.recordedAt)} · ${label}`}
       data-testid={'button-toggle-reflection-' + reflection.id}
       onClick={() => update.mutate({ id: reflection.id, data: { submitted: !reflection.submitted } }, {
@@ -945,7 +950,8 @@ function ReflectionsPage() {
         ? '유효한 상점은 벌점이 낮은 항목부터 차감합니다. 게시한 날 중고등 17시, 게시 후 다음 등교일 초등 08:20까지 제출합니다.'
         : '벌점 부과 시 NET이 음수인 건이 대상입니다. 당일 상점으로 기한 내 NET이 0 이상이 되면 면제됩니다. 초등 마감은 다음 등교일 08:20, 중고등 기본 마감은 당일 17시입니다.'}
     />
-    {error && <p role="status" className="muted">최신 정보를 불러오지 못했습니다. 마지막 조회 결과를 표시합니다. 제출 처리를 하려면 다시 불러오세요. <button type="button" className="btn btn-outline" onClick={refresh}>다시 불러오기</button></p>}
+    {!noticeReady && <p role="status" className="muted">오늘 공지 {notice.isFetching ? '확인 중입니다.' : '조회를 완료하지 못했습니다.'} 제출 완료 기록을 확인할 수 있습니다. {!notice.isFetching && <button type="button" className="btn btn-outline" onClick={() => notice.refetch()}>공지 다시 불러오기</button>}</p>}
+    {reflections.error && <p role="status" className="muted">반성문 목록을 갱신하지 못했습니다. <button type="button" className="btn btn-outline" onClick={refresh}>다시 불러오기</button></p>}
 
     <div className="card card-pad" style={{ marginTop: 30 }}>
       <div className="section-row" style={{ marginTop: 0 }}>
@@ -982,7 +988,7 @@ function ReflectionsPage() {
         <div className="search-box">
           <Search size={16} aria-hidden="true" />
           <input id="reflection-name-search" ref={nameInput} className="input" type="search" lang="ko"
-            placeholder="학생 이름 검색" autoComplete="off" value={nameSearch}
+            placeholder="학생 이름 검색" autoComplete="off" value={nameSearch} disabled={!noticeReady}
             onChange={event => setNameSearch(event.target.value)} data-testid="input-reflection-name-search" />
         </div>
       </div>
@@ -1002,12 +1008,13 @@ function ReflectionsPage() {
       <div className="tab-row" style={{ marginTop: 18 }}>
         {filterLabels.map(([value, label]) => <button
           key={value}
-          className={'tab ' + (filter === value ? 'active' : '')}
+          className={'tab ' + (selectedFilter === value ? 'active' : '')}
+          disabled={!noticeReady && value !== 'SUBMITTED'}
           onClick={() => setFilter(value)}
           data-testid={'button-reflection-filter-' + value.toLowerCase()}
-        >{label} <span className="muted">{scopedReflections.filter(row => reflectionMatchesFilter(row, value, currentDay, isManagedToday)).length}</span></button>)}
+        >{label} <span className="muted">{noticeReady || value === 'SUBMITTED' ? scopedReflections.filter(row => reflectionMatchesFilter(row, value, currentDay, isManagedToday)).length : '—'}</span></button>)}
       </div>
-      <p className="record-meta" style={{ marginTop: 10 }} data-testid="reflection-filter-explanation">{filterDescription[filter]}</p>
+      <p className="record-meta" style={{ marginTop: 10 }} data-testid="reflection-filter-explanation">{filterDescription[selectedFilter]}</p>
 
       {rows.length === 0 ? <EmptyState title="해당 반성문이 없습니다" copy="선택한 담당 범위와 상태에 맞는 반성문이 없습니다." /> : <div className="table-wrap reflections-table-wrap">
         <table className="data-table reflections-table">
@@ -2529,9 +2536,10 @@ function ChangePasswordPage() {
 }
 
 function ProtectedRoutes() {
-  const { session, admin, loading, signOut } = useAuth();
+  const { session, admin, loading, adminError, refreshAdmin, signOut } = useAuth();
   if (loading) return <LoadingState />;
   if (!session) return <Redirect to="/sign-in" />;
+  if (adminError) return <ErrorState error={new Error('관리자 권한을 확인하지 못했습니다. 다시 시도해 주세요.')} retry={refreshAdmin} />;
   if (!admin) return <div className="app-loading"><div className="error-box"><AlertTriangle size={24} /><p>관리자 권한이 없는 계정입니다. 교사는 교사 페이지를 이용해주세요.</p><Link href="/teacher/dashboard" className="btn btn-primary">교사 페이지</Link><button className="btn btn-outline" onClick={() => signOut()} data-testid="button-no-admin-sign-out"><LogOut size={14} /> 로그아웃</button></div></div>;
   if (!admin.isActive) return <div className="app-loading"><div className="error-box"><ShieldAlert size={24} /><p>비활성화된 관리자 계정입니다. 선도부장에게 문의해주세요.</p><button className="btn btn-outline" onClick={() => signOut()}><LogOut size={14} /> 로그아웃</button></div></div>;
   if (admin.mustChangePassword) return <ChangePasswordPage />;
