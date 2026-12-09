@@ -96,7 +96,7 @@ import {
   useListPointRecords,
   useListPunishments,
   useListReflections,
-  useListStudents,
+  useListDashboardStudents,
   useDisciplineRoster,
   useChangeAdminPassword,
   useProvisionAdminAccount,
@@ -367,7 +367,7 @@ function DashboardPage() {
   const notice = useSeondoNotice(today());
   // The dashboard computes its cards from student/reflection rows. Do not run
   // v_dashboard_counts (which recomputes the costly student summary 3 times).
-  const students = useListStudents();
+  const students = useListDashboardStudents();
   const reflections = useListReflections(notice.data);
   const departmentStatus = useDepartmentMeritStatus();
   const { admin } = useAuth();

@@ -95,6 +95,11 @@ export interface StudentSummary {
   statuses: string[];
 }
 
+export type DashboardStudent = Pick<StudentSummary,
+  'id' | 'coreStudentId' | 'studentNo' | 'name' | 'grade' | 'homeroom'
+  | 'weeklyPositivePoints' | 'weeklyPenaltyPoints' | 'weeklyNetPenaltyPoints'
+  | 'physicalTrainingRequired' | 'physicalTrainingReasons' | 'committeeRequired' | 'statuses'>;
+
 export interface StudentDetail extends StudentSummary {
   punishments: Punishment[];
   isActive?: boolean;
@@ -679,7 +684,12 @@ interface PointItemRow {
 // Mappers (snake_case rows → camelCase app types)
 // ---------------------------------------------------------------------------
 
-function mapStudent(row: StudentSummaryRow): StudentSummary {
+type DashboardStudentRow = Pick<StudentSummaryRow,
+  'id' | 'core_student_id' | 'student_no' | 'name' | 'grade' | 'homeroom'
+  | 'weekly_positive_points' | 'weekly_penalty_points' | 'weekly_net_penalty_points'
+  | 'physical_training_required' | 'physical_training_reasons' | 'committee_required' | 'statuses'>;
+
+function mapDashboardStudent(row: DashboardStudentRow): DashboardStudent {
   return {
     id: row.id,
     coreStudentId: row.core_student_id,
@@ -687,18 +697,26 @@ function mapStudent(row: StudentSummaryRow): StudentSummary {
     name: row.name,
     grade: row.grade,
     homeroom: row.homeroom,
+    weeklyPositivePoints: row.weekly_positive_points,
+    weeklyPenaltyPoints: row.weekly_penalty_points,
+    weeklyNetPenaltyPoints: row.weekly_net_penalty_points,
+    physicalTrainingRequired: row.physical_training_required,
+    physicalTrainingReasons: row.physical_training_reasons ?? [],
+    committeeRequired: row.committee_required,
+    statuses: row.statuses ?? [],
+  };
+}
+
+function mapStudent(row: StudentSummaryRow): StudentSummary {
+  return {
+    ...mapDashboardStudent(row),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
 
     positivePoints: row.positive_points,
     negativePoints: row.negative_points,
 
-    weeklyPositivePoints: row.weekly_positive_points,
-    weeklyPenaltyPoints: row.weekly_penalty_points,
-    weeklyNetPenaltyPoints: row.weekly_net_penalty_points,
     weeklyRecordCount: row.weekly_record_count,
-    physicalTrainingRequired: row.physical_training_required,
-    physicalTrainingReasons: row.physical_training_reasons ?? [],
 
     settlementPeriodId: row.settlement_period_id,
     settlementPeriodLabel: row.settlement_period_label,
@@ -707,11 +725,9 @@ function mapStudent(row: StudentSummaryRow): StudentSummary {
     settlementPenaltyPoints: row.settlement_penalty_points,
     settlementNetPenaltyPoints: row.settlement_net_penalty_points,
     physicalTrainingWeeks: row.physical_training_weeks,
-    committeeRequired: row.committee_required,
 
     monthlyPenaltyPoints: row.monthly_penalty_points,
     punishment: row.punishment,
-    statuses: row.statuses ?? [],
   };
 }
 
@@ -1063,20 +1079,26 @@ function retryDisciplineRead(failureCount: number, error: Error) {
   return failureCount < 1 && !/statement timeout/i.test(error.message);
 }
 
-async function fetchStudentSummaries(signal?: AbortSignal): Promise<StudentSummary[]> {
-  const query = supabase.from('v_student_summary').select('*').order('weekly_net_penalty_points', { ascending: false });
+async function fetchStudentSummaries(): Promise<StudentSummary[]> {
   const rows = unwrap<StudentSummaryRow[]>(
-    await (signal ? query.abortSignal(signal) : query),
+    await supabase.from('v_student_summary').select('*').order('weekly_net_penalty_points', { ascending: false }),
   );
   return rows.map(mapStudent);
 }
 
-export function useListStudents() {
+export function useListDashboardStudents() {
   const { session, admin } = useAuth();
   return useQuery({
     queryKey: [...getListStudentsQueryKey(), 'summary', session?.user.id, admin?.disciplineScope],
     enabled: Boolean(session && admin),
-    queryFn: ({ signal }) => fetchStudentSummaries(signal),
+    queryFn: async ({ signal }) => {
+      const rows = unwrap<DashboardStudentRow[]>(
+        await supabase.from('v_student_summary').select(
+          'id, core_student_id, student_no, name, grade, homeroom, weekly_positive_points, weekly_penalty_points, weekly_net_penalty_points, physical_training_required, physical_training_reasons, committee_required, statuses',
+        ).order('weekly_net_penalty_points', { ascending: false }).abortSignal(signal),
+      );
+      return rows.map(mapDashboardStudent);
+    },
     refetchInterval: 60_000,
     staleTime: 30_000,
     retry: retryDisciplineRead,
@@ -1148,7 +1170,8 @@ function isLegacyStudentRef(studentRef: string) {
 export function useGetStudent(studentRef: string) {
   return useQuery({
     queryKey: getGetStudentQueryKey(studentRef),
-    queryFn: async (): Promise<StudentDetail> => {
+    retry: retryDisciplineRead,
+    queryFn: async ({ signal }): Promise<StudentDetail> => {
       const legacy = isLegacyStudentRef(studentRef);
 
       let summaryQuery = supabase.from('v_student_summary').select('*');
@@ -1162,8 +1185,8 @@ export function useGetStudent(studentRef: string) {
         : punishmentQuery.eq('core_student_id', studentRef);
 
       const [summaryRes, punishmentsRes] = await Promise.all([
-        summaryQuery.maybeSingle(),
-        punishmentQuery.order('created_at', { ascending: false }),
+        summaryQuery.abortSignal(signal).maybeSingle(),
+        punishmentQuery.order('created_at', { ascending: false }).abortSignal(signal),
       ]);
 
       if (!summaryRes.error && !summaryRes.data && !legacy) {

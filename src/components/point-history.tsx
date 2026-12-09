@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCoreSetupStatus, useDisciplineHistory, usePointRecordArchive, type DisciplineScope, type StudentSummary } from '@/lib/api';
+import { useCoreSetupStatus, useDisciplineHistory, usePointRecordArchive, type DisciplineScope } from '@/lib/api';
 import { operatingDays, shiftDate, weekStart } from '@/lib/history';
 
 export function PointHistory({ date, today, onDateChange, scope, studentId, initialMode }: {
   date: string; today: string; onDateChange: (date: string) => void;
-  students?: StudentSummary[]; scope?: DisciplineScope | null; studentId?: string;
+  scope?: DisciplineScope | null; studentId?: string;
   initialMode?: 'DAY' | 'WEEK' | 'TERM';
 }) {
   const [mode, setMode] = useState<'DAY' | 'WEEK' | 'TERM'>(initialMode ?? (studentId ? 'TERM' : 'WEEK'));

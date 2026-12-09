@@ -57,6 +57,42 @@ with batch as (
 insert into discipline.seondo_notice_entries(batch_id,reflection_id,core_student_id,grade,student_name,item,occurred_on,pages)
 select batch.id, s.id, s.core_student_id, s.grade, s.name, 'Synthetic', '2026-12-08', 1 from batch cross join public.students s;
 
+-- Compare the complete RPC response with both a canonical row and a legacy
+-- row that has no canonical notice. Keep the same transaction clock and scope.
+update discipline.seondo_notice_entries set is_double = true where reflection_id = 9;
+create temp table original_notice (actor uuid, day date, response jsonb);
+grant select, insert on original_notice to authenticated;
+create function pg_temp.check_notices(capture boolean)
+returns void language plpgsql as $$
+declare
+  user_id uuid;
+  notice_date date;
+  result jsonb;
+begin
+  for account in 1..5 loop
+    user_id := ('10000000-0000-4000-8000-00000000000' || account)::uuid;
+    perform set_config('request.jwt.claim.sub', user_id::text, true);
+    foreach notice_date in array array[date '2026-12-07', date '2026-12-08', date '2026-12-09'] loop
+      result := public.get_seondo_notice(notice_date);
+      if capture then
+        insert into original_notice values (user_id, notice_date, result);
+      else
+        assert result is not distinct from (
+          select response from original_notice where actor = user_id and day = notice_date
+        ), 'The optimized notice must preserve the full response';
+      end if;
+    end loop;
+  end loop;
+end $$;
+set local role authenticated;
+select pg_temp.check_notices(true);
+reset role;
+\ir ../migrations/20261209002252_optimize_frozen_seondo_notice_reads.sql
+set local role authenticated;
+select pg_temp.check_notices(false);
+reset role;
+update discipline.seondo_notice_entries set is_double = false where reflection_id = 9;
+
 create function pg_temp.reject(statement text, reason text) returns void language plpgsql as $$
 begin
   begin execute statement;
