@@ -2,6 +2,10 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09 — Daily notice print typography
+
+- Set the title, instructions, and student table size and weight independently. The on-screen preview and the A4 printout use the same settings. [PR #83](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/83)
+
 ## 2026-12-07 — Print daily notices by school level
 
 - One print action starts the elementary roster (grades 1–6) and the secondary roster (grades 7–12) on separate pages. Each section shows its class groups and totals. Empty sections are skipped, and the notice date continues to control cutoff and publication. [PR #73](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/73)
