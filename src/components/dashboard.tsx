@@ -1,14 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpenCheck, CalendarDays, Check, CircleCheck, Clock3, Dumbbell, FileClock, Search, ShieldAlert, Users, X } from 'lucide-react';
 import { Link } from 'wouter';
-import { reflectionIsOnNotice, usePointRecordArchive, type DepartmentMeritStatus, type DisciplineScope, type Reflection, type StudentSummary } from '@/lib/api';
+import { reflectionIsOnNotice, usePointRecordArchive, type DashboardStudent, type DepartmentMeritStatus, type DisciplineScope, type Reflection } from '@/lib/api';
 import './dashboard.css';
 import { PointHistory } from './point-history';
 
 type ReadState<T> = { data: T | undefined; loading: boolean; error: boolean };
 type Target = 'ALL' | 'PHYSICAL' | 'COMMITTEE';
 type Props = {
-  students: StudentSummary[];
+  students: DashboardStudent[];
   reflections: Reflection[];
   calendar: { date: string; label: string; weekLabel: string };
   scope?: DisciplineScope | null;
@@ -150,7 +150,7 @@ export function DashboardView({ students, reflections, calendar, scope, isLead, 
     </div>
 
     {historyOpen && <div className="desk-inline-history" data-testid="dashboard-inline-history">
-      <PointHistory key={historyMode} initialMode={historyMode} date={historyDate} today={calendar.date} onDateChange={selectHistoryDate} students={students} scope={scope} />
+      <PointHistory key={historyMode} initialMode={historyMode} date={historyDate} today={calendar.date} onDateChange={selectHistoryDate} scope={scope} />
     </div>}
 
     <section className="desk-students" aria-labelledby="dashboard-students">

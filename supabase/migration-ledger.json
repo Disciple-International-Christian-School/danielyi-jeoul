@@ -559,6 +559,12 @@
       "name": "reflection_group_settings",
       "status": "TRACKED",
       "file": "supabase/migrations/20261208083140_reflection_group_settings.sql"
+    },
+    {
+      "version": "20261209002252",
+      "name": "optimize_frozen_seondo_notice_reads",
+      "status": "TRACKED",
+      "file": "supabase/migrations/20261209002252_optimize_frozen_seondo_notice_reads.sql"
     }
   ]
 }

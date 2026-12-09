@@ -7,6 +7,7 @@
 - The dashboard and reflection queue share today's notice response. Reflection lists request current students only, and statement timeouts on these reads no longer trigger immediate automatic retries.
 - The roster and dormitory sanction form use the same roster data as the point-entry forms. The dashboard and reflection queue identify the last successful data when refreshing fails.
 - Print controls stay available for changing the report date after a read fails. Printing and finalization require a successful response for the selected date. [Production audit](PERFORMANCE_AUDIT_2026-12-09.md)
+- The dashboard asks for the fields it displays. Production migration `20261209002252_optimize_frozen_seondo_notice_reads` loads the selected notice snapshot first and resolves legacy deadlines in one pass. The December 8 notice took about 1.67 seconds in an authenticated post-deploy SQL sample after timing out at 12 seconds before the change.
 
 ## 2026-12-09 — Point entry roster loading
 
