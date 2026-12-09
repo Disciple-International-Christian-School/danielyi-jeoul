@@ -2,6 +2,11 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09 — Sign-in restoration and notice errors
+
+- Restoring a session waits for the matching administrator record before opening a protected route. A failed lookup has its own retry, and the permission screen follows a confirmed empty result.
+- A notice error leaves successfully loaded dashboard scores and submitted reflections accessible. Current reflection counts and submission actions require a successful notice read. Printing and finalization remain blocked when the requested notice fails.
+
 ## 2026-12-09 — Console read reliability
 
 - The dashboard and reflection queue share today's notice response. Reflection lists request current students only, and statement timeouts on these reads no longer trigger immediate automatic retries.
