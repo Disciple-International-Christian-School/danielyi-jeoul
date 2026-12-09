@@ -3,6 +3,7 @@
 // changed minimally during the port. Reads go to views, writes to tables/RPCs;
 // all business rules live in Postgres.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { supabase } from './supabase';
 import { useAuth } from './auth';
@@ -1023,6 +1024,7 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
 
 export const getGetDashboardQueryKey = () => ['dashboard'] as const;
 export const getListStudentsQueryKey = () => ['students'] as const;
+export const getDisciplineRosterQueryKey = () => ['discipline-roster'] as const;
 export const getGetStudentQueryKey = (studentRef: string) => ['students', studentRef] as const;
 export type PointRecordListParams = {
   studentRef: string;
@@ -1057,18 +1059,31 @@ export const getGrade9AssignmentsQueryKey = () => ['core-setup', 'grade9'] as co
 // Reads
 // ---------------------------------------------------------------------------
 
-async function fetchStudentSummaries(): Promise<StudentSummary[]> {
+function retryDisciplineRead(failureCount: number, error: Error) {
+  return failureCount < 1 && !/statement timeout/i.test(error.message);
+}
+
+async function fetchStudentSummaries(signal?: AbortSignal): Promise<StudentSummary[]> {
+  const query = supabase.from('v_student_summary').select('*').order('weekly_net_penalty_points', { ascending: false });
   const rows = unwrap<StudentSummaryRow[]>(
-    await supabase.from('v_student_summary').select('*').order('weekly_net_penalty_points', { ascending: false }),
+    await (signal ? query.abortSignal(signal) : query),
   );
   return rows.map(mapStudent);
 }
 
 export function useListStudents() {
-  return useQuery({ queryKey: getListStudentsQueryKey(), queryFn: fetchStudentSummaries, refetchInterval: 60_000 });
+  const { session, admin } = useAuth();
+  return useQuery({
+    queryKey: [...getListStudentsQueryKey(), 'summary', session?.user.id, admin?.disciplineScope],
+    enabled: Boolean(session && admin),
+    queryFn: ({ signal }) => fetchStudentSummaries(signal),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    retry: retryDisciplineRead,
+  });
 }
 
-type PointEntryStudentRow = {
+type DisciplineRosterRow = {
   legacy_student_id: number;
   core_student_id: string | null;
   student_no: string | null;
@@ -1077,17 +1092,17 @@ type PointEntryStudentRow = {
   homeroom: string | null;
 };
 
-export function usePointEntryStudents() {
+export function useDisciplineRoster() {
   const { session } = useAuth();
   return useQuery({
-    queryKey: ['point-entry-students', session?.user.id],
+    queryKey: [...getDisciplineRosterQueryKey(), session?.user.id],
     enabled: Boolean(session),
     staleTime: 60_000,
-    queryFn: async () => {
-      const rows = unwrap<PointEntryStudentRow[]>(
+    queryFn: async ({ signal }) => {
+      const rows = unwrap<DisciplineRosterRow[]>(
         await supabase.from('v_discipline_students')
           .select('legacy_student_id, core_student_id, student_no, name, grade, homeroom')
-          .order('name').order('legacy_student_id'),
+          .order('name').order('legacy_student_id').abortSignal(signal),
       );
       return rows.map((row) => ({
         id: row.legacy_student_id,
@@ -1267,14 +1282,16 @@ export interface SeondoNotice {
   pending_after_cutoff_count?: number;
 }
 
-export function useSeondoNotice(day: string) {
+export function useSeondoNotice(day: string, enabled = true) {
   const { session, admin } = useAuth();
   return useQuery({
     queryKey: ['seondo-notice', session?.user.id, day, admin?.disciplineScope],
-    enabled: Boolean(day && session),
+    enabled: enabled && Boolean(day && session && admin),
     refetchInterval: 60_000,
-    queryFn: async (): Promise<SeondoNotice> => {
-      const { data, error } = await supabase.rpc('get_seondo_notice', { p_day: day });
+    staleTime: 30_000,
+    retry: retryDisciplineRead,
+    queryFn: async ({ signal }): Promise<SeondoNotice> => {
+      const { data, error } = await supabase.rpc('get_seondo_notice', { p_day: day }).abortSignal(signal);
       if (error) throw new Error(error.message);
       const notice = data as SeondoNotice;
       if (!notice || !selectNoticeForDay(notice, day, true).valid) {
@@ -1403,31 +1420,32 @@ function mergeCurrentSeondoReflections(reflections: Reflection[], notice: Seondo
     b.recordedAt.localeCompare(a.recordedAt) || b.id - a.id);
 }
 
-export function useListReflections(enabled = true) {
+export function useListReflections(notice?: SeondoNotice, enabled = true) {
   const { session, admin } = useAuth();
+  const select = useCallback((rows: Reflection[]) => notice
+    ? mergeCurrentSeondoReflections(rows, notice, notice.notice_day) : rows, [notice]);
   return useQuery({
     queryKey: [...getListReflectionsQueryKey(), session?.user.id, admin?.disciplineScope],
     enabled: enabled && Boolean(session && admin),
     refetchInterval: 60_000, // Deadline-derived status can change while the console stays open.
-    queryFn: async (): Promise<Reflection[]> => {
+    staleTime: 30_000,
+    retry: retryDisciplineRead,
+    select,
+    queryFn: async ({ signal }): Promise<Reflection[]> => {
       const pageSize = 500;
       const reflections: Reflection[] = [];
       for (let offset = 0; ; offset += pageSize) {
         const rows = unwrap<ReflectionRow[]>(
           await supabase.from('v_reflections').select('*')
+            .eq('is_current_student', true)
             .order('recorded_at', { ascending: false })
             .order('id', { ascending: false })
-            .range(offset, offset + pageSize - 1),
+            .range(offset, offset + pageSize - 1).abortSignal(signal),
         );
         reflections.push(...rows.map(mapReflection));
         if (rows.length < pageSize) break;
       }
-      const kstToday = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
-      }).format(new Date());
-      const { data, error } = await supabase.rpc('get_seondo_notice', { p_day: kstToday });
-      if (error) throw new Error(error.message);
-      return mergeCurrentSeondoReflections(reflections, data as SeondoNotice, kstToday);
+      return reflections;
     },
   });
 }
