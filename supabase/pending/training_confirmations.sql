@@ -44,7 +44,9 @@ begin
   loop
     insert into discipline.seondo_weekly_training (week_start, core_student_id, grade, homeroom, student_name, weekly_net, reasons)
     with scores as (
-      select p.core_student_id, sum(case when p.type = 'NEGATIVE' then -p.points else p.points end)::integer as net
+      select p.core_student_id,
+        sum(case when p.type = 'NEGATIVE' then -p.points else p.points end)::integer as net,
+        count(*) filter (where p.type = 'NEGATIVE') as penalty_incident_count
       from public.point_records p
       where p.recorded_at between period.week_start and period.week_start + 6
         and p.created_at <= period.closes_at and p.deleted_at is null and p.superseded_by_import_id is null
@@ -64,12 +66,17 @@ begin
     select period.week_start, s.core_student_id, s.grade, s.homeroom, s.name, coalesce(p.net, 0),
       array_remove(array[
         case when p.net <= -8 then '주간 상벌NET -8점 이하' end,
-        case when s.grade between 1 and 6 and o.core_student_id is not null then '2배 반성문 기한 내 미제출' end
+        case when s.grade between 1 and 6 and o.core_student_id is not null then '2배 반성문 기한 내 미제출' end,
+        case when s.grade between 1 and 6 and p.penalty_incident_count >= 3
+          and period.week_start >= date '2026-12-07' then '주간 벌점 부여 3회 이상' end
       ], null)
     from public.v_discipline_students s
     left join scores p on p.core_student_id = s.core_student_id
     left join overdue o on o.core_student_id = s.core_student_id
-    where p.net <= -8 or (s.grade between 1 and 6 and o.core_student_id is not null);
+    where p.net <= -8 or (s.grade between 1 and 6 and (
+      o.core_student_id is not null
+      or (p.penalty_incident_count >= 3 and period.week_start >= date '2026-12-07')
+    ));
 
     insert into discipline.seondo_closures (kind, period_start, closes_at, finalized_at)
     values ('WEEKLY', period.week_start, period.closes_at, p_now);

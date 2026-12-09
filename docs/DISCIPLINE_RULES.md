@@ -144,3 +144,5 @@ The Sunday settlement records candidates and all qualifying reasons. From the we
 New weeks belong to the month of their Monday. After the last Sunday settlement and the start of the following Monday in Korea, the SEONDO lead can close the month. Closure locks all its weeks and delivers the committee roster. Only G7–12 students with three or more confirmed weeks in that month enter the roster. Unconfirmed candidates count zero. December 2026 includes the existing November 30 week and the new December 28 week ending January 3.
 
 The database change is in `supabase/pending/training_confirmations.sql`. Reconcile the live migration ledger and apply it transactionally before deploying the client. The guard rejects rollout over an already published December 2026 or later roster.
+
+From the December 7 starting week, grades 1–6 also qualify as candidates after three valid penalty records in the same Monday–Sunday week. Separate records on the same day each count. Merits affect weekly NET and leave the penalty count intact. Each student can still be confirmed once per week when multiple reasons apply. Grades 7–12 continue to qualify by weekly NET of −8 or lower.
