@@ -6,6 +6,7 @@
 
 - Restoring a session waits for the matching administrator record before opening a protected route. A failed lookup has its own retry, and the permission screen follows a confirmed empty result.
 - A notice error leaves successfully loaded dashboard scores and submitted reflections accessible. Current reflection counts and submission actions require a successful notice read. Printing and finalization remain blocked when the requested notice fails.
+- Production migration `20261209081412_reuse_full_scope_for_reflection_reads` evaluates the existing full-access scope once per reflection query. The role fixtures verify the same scoped notice results and reflection permissions.
 
 ## 2026-12-09 — Console read reliability
 

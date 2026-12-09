@@ -88,6 +88,7 @@ set local role authenticated;
 select pg_temp.check_notices(true);
 reset role;
 \ir ../migrations/20261209002252_optimize_frozen_seondo_notice_reads.sql
+\ir ../migrations/20261209081412_reuse_full_scope_for_reflection_reads.sql
 set local role authenticated;
 select pg_temp.check_notices(false);
 reset role;
