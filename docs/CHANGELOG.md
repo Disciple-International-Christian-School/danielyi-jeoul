@@ -4,7 +4,7 @@
 
 ## 2026-12-09 — Daily notice print typography
 
-- Set the title, instructions, and student table size and weight independently. The on-screen preview and the A4 printout use the same settings.
+- Set the title, instructions, and student table size and weight independently. The on-screen preview and the A4 printout use the same settings. [PR #83](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/83)
 
 ## 2026-12-07 — Print daily notices by school level
 
