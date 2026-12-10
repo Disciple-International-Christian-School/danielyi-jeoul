@@ -4,7 +4,7 @@
 
 ## 2026-12-10 — 컴감 로그인 ID comroom (배포 대기)
 
-- 컴감 공용 계정 생성과 표시 ID를 `comroom`으로 변경한다. 기존 Auth 사용자의 UUID를 유지하여 이메일을 전환하는 절차와 등록 함수 변경 SQL을 준비했다. 두 예약 ID는 일반 관리자 계정에서 계속 차단한다.
+- 컴감 공용 계정 생성과 표시 ID를 `comroom`으로 변경한다. 기존 Auth 사용자의 UUID를 유지하여 이메일을 전환하는 절차와 등록 함수 변경 SQL을 준비했다. 두 예약 ID는 일반 관리자 계정에서 계속 차단한다. [PR #85](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/85)
 
 ## 2026-12-09 — 컴감 벌점 입력
 

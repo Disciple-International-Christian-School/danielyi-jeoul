@@ -4,7 +4,7 @@
 
 ## 2026-12-10 — Comroom supervisor login (pending rollout)
 
-- Use `comroom` for supervisor provisioning and profile display. Stage the registration function update and document an existing Auth user email conversion that retains its UUID. Both reserved IDs remain blocked for personal administrators.
+- Use `comroom` for supervisor provisioning and profile display. Stage the registration function update and document an existing Auth user email conversion that retains its UUID. Both reserved IDs remain blocked for personal administrators. [PR #85](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/85)
 
 ## 2026-12-09 — Computer supervisor demerits
 
