@@ -135,4 +135,10 @@ jobs:
             -f supabase/migrations/20261110145143_group_penalties_and_elementary_deadlines.sql \
             -f supabase/migrations/20261204002947_group_merit_entry.sql \
             -f supabase/migrations/20261209095817_computer_penalties.sql \
+            -f supabase/pending/comroom_login.sql \
             -f supabase/tests/computer_penalties.sql
+
+      - name: Verify existing computer login conversion
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/comroom_login.sql

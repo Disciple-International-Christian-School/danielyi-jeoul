@@ -2,6 +2,10 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-10 — Comroom supervisor login (pending rollout)
+
+- Use `comroom` for supervisor provisioning and profile display. Stage the registration function update and document an existing Auth user email conversion that retains its UUID. Both reserved IDs remain blocked for personal administrators.
+
 ## 2026-12-09 — Computer supervisor demerits
 
 - A shared computer supervisor can select grade 7–12 students and computer rules 1–20 and 25, see the total, and submit a demerit for the next school day. The supervisor can view history and cancel same-day pending entries. Rule 8 uses an on-site warning with no warning log.

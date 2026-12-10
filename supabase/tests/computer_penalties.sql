@@ -13,7 +13,7 @@ declare
   all_rules integer[];
   initial_day date;
 begin
-  insert into auth.users(id,email) values (supervisor,'computer-monitor@scale.dics.kr'),(lead_id,'lead@example.invalid');
+  insert into auth.users(id,email) values (supervisor,'comroom@scale.dics.kr'),(lead_id,'lead@example.invalid');
   -- The personal-account form and legacy profile RPCs ultimately write this table.
   begin
     insert into public.admins(user_id, is_active, role, login_id, display_name)
