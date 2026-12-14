@@ -83,6 +83,9 @@ jobs:
       - name: Notice date isolation regression checks
         run: node scripts/test-seondo-notice-date.mjs
 
+      - name: Password function regression checks
+        run: node scripts/test-password-function.mjs
+
       - name: Typecheck
         run: npm run typecheck
 

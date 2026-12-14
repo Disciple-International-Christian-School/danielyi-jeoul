@@ -2,6 +2,10 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-14 — First-login password change repair
+
+- The password function forwards the verified caller token to the Auth self-service endpoint. A server client with only an Authorization header has no stored SDK session, so its previous `updateUser` call could fail before changing the password. Profile completion still follows a successful Auth response; no account flags are bypassed.
+
 ## 2026-12-09 — Computer supervisor demerits
 
 - A shared computer supervisor can select grade 7–12 students and computer rules 1–20 and 25, see the total, and submit a demerit for the next school day. The supervisor can view history and cancel same-day pending entries. Rule 8 uses an on-site warning with no warning log.
