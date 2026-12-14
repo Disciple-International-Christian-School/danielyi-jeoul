@@ -83,12 +83,17 @@ Deno.serve(async (req: Request) => {
   }
 
   // Do the real Auth password change first. The profile flag is cleared only after this succeeds.
-  const { error: updateError } = await userClient.auth.updateUser({
-    password: body.password,
+  // A bearer header authenticates getUser(), but does not create an SDK session.
+  // Forward the verified caller token to Auth's self-service endpoint instead of
+  // updateUser(), which requires a locally stored session on this server client.
+  const passwordResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    method: "PUT",
+    headers: { Authorization: authorization, apikey: anonKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ password: body.password }),
   });
-
-  if (updateError) {
-    return json({ error: updateError.message || "비밀번호 변경에 실패했습니다." }, 400);
+  if (!passwordResponse.ok) {
+    const updateError = await passwordResponse.json().catch(() => null);
+    return json({ error: updateError?.msg || updateError?.message || "비밀번호 변경에 실패했습니다." }, 400);
   }
 
   const now = new Date().toISOString();
