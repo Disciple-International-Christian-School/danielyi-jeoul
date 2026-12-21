@@ -1,0 +1,133 @@
+.teacher-welcome {
+  --ink: #213f3b;
+  --accent: #b13930;
+  --sky: #f4bda9;
+  --haze: #fff2d8;
+  --glint: #fff9cd;
+  --fir: #265e51;
+  --pine: #428371;
+  --far: #efb19b;
+  --near: #db9c8d;
+  --ridge: #e2d8d5;
+  --snow: #fffcf4;
+  --ground: #dfebef;
+  --trail: #bdd7e4;
+  --shade: #6188a440;
+  --petal: white;
+  position: relative;
+  isolation: isolate;
+  min-height: max(100svh, 620px);
+  display: grid;
+  align-items: center;
+  padding: 96px 0 max(110px, 16svh);
+  color: var(--ink);
+  background: radial-gradient(ellipse 80% 100% at 7% 41%, var(--haze) 31%, transparent 92%),
+    linear-gradient(168deg, var(--sky) 12%, var(--haze) 76%);
+  overflow: hidden;
+  word-break: keep-all;
+}
+.teacher-welcome[data-season="winter"] { --sky: #accee1; --haze: #f9f4e9; --far: #aec8cf; --near: #86b2c2; --accent: #2a5d81; }
+.teacher-welcome:is([data-season="spring"], [data-season="summer"], [data-season="autumn"]) {
+  --ridge: #96b897; --ground: #89be82; --snow: #bbd990; --trail: #ffe0a4;
+  --far: #99b9aa; --near: #7ca898;
+}
+.teacher-welcome[data-season="spring"] { --sky: #f8c4ca; --haze: #fff3ea; --petal: #fb96ab; --accent: #af365d; }
+.teacher-welcome[data-season="summer"] { --sky: #85ceeb; --haze: #f4ffed; --petal: #f8c53f; --accent: #12635f; }
+.teacher-welcome[data-season="autumn"] {
+  --sky: #fab472; --haze: #fff0cf; --petal: #e77837; --accent: #9f4522; --ground: #d08c44;
+  --snow: #edb75d; --ridge: #dd9254; --far: #e8a46c; --near: #b98062; --fir: #994424; --pine: #cc672a;
+}
+.dark .teacher-welcome[data-season] {
+  --ink: #fff7e7; --accent: #ffab8b; --sky: #253e60; --haze: #172b40;
+  --far: #475975; --near: #354963; --ridge: #667c94; --fir: #133d3e; --pine: #25605b;
+  --snow: #b3cedc; --ground: #688bad; --trail: #547391;
+}
+.dark .teacher-welcome:is([data-season="spring"], [data-season="summer"], [data-season="autumn"]) {
+  --snow: #548471; --ground: #29574c; --trail: #c49967; --ridge: #447066; --accent: var(--petal);
+}
+.teacher-welcome[data-season="summer"] .welcome-weather { display: none; }
+.welcome-scene {
+  position: absolute; bottom: 0; right: 0; width: 100%; z-index: -2;
+  pointer-events: none;
+}
+.welcome-header {
+  position: absolute; top: clamp(12px, 3.6vh, 40px); left: 5.5%; right: 5.5%;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.welcome-header > div { display: flex; align-items: center; font-size: 19px; font-weight: 750; letter-spacing: -.05em; }
+.welcome-header > div:first-child { gap: 10px; }
+.welcome-header button {
+  display: inline-grid; place-items: center; background: transparent; border: 0; padding: 0;
+  color: inherit; width: 44px; height: 44px; border-radius: 50%;
+}
+.welcome-header button:hover { background: #ffffff36; }
+.welcome-header button:focus-visible { outline: 2px solid currentColor; }
+.welcome-copy { margin-left: 10%; width: 35%; }
+.welcome-season {
+  display: flex; align-items: center; gap: 10px; color: var(--accent);
+  font: italic 600 clamp(20px, 1.85vw, 32px)/1.2 Georgia, 'Times New Roman', serif;
+}
+.welcome-copy h1 {
+  margin: 24px 0 22px; font-size: clamp(38px, 4.5vw, 82px); line-height: 1.22;
+  letter-spacing: -.065em; font-weight: 800;
+}
+.welcome-copy em { font-style: normal; color: var(--accent); }
+.welcome-note { margin: 0 0 36px; font-size: clamp(16px, 1.26vw, 22px); letter-spacing: -.035em; text-wrap: balance; }
+.welcome-copy .google-sign-in {
+  min-height: 50px; padding: 0 28px; border-radius: 28px; border-color: #747775;
+  box-shadow: 0 4px 12px #602f1720; font-size: 15px;
+}
+.welcome-hint, .welcome-error { margin: 12px 0 0; font-size: 14px; letter-spacing: -.02em; }
+.welcome-error { color: var(--accent); font-weight: 600; }
+.welcome-weather { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.welcome-weather i {
+  position: absolute; top: -12px; border-radius: 50%; aspect-ratio: 1;
+  background: var(--petal); opacity: .8; animation: welcome-fall linear infinite;
+}
+.welcome-weather i:nth-child(3n) { opacity: .45; }
+.teacher-welcome:is([data-season="spring"], [data-season="autumn"]) .welcome-weather i {
+  border-radius: 100% 0; aspect-ratio: .65;
+}
+.welcome-smoke { animation: welcome-rise 6s ease-in-out infinite; }
+.welcome-light { animation: welcome-glow 3.2s ease-in-out infinite; }
+.teacher-welcome[data-paused="true"] :is(.welcome-weather i, .welcome-light, .welcome-smoke) { animation-play-state: paused; }
+@keyframes welcome-glow { 50% { opacity: .36; } }
+@keyframes welcome-rise { 50% { opacity: .23; transform: translate(6px,-18px); } }
+@keyframes welcome-fall {
+  0% { transform: translate3d(-10px, -2vh, 0); }
+  45% { transform: translate3d(25px, 47vh, 0) rotate(105deg); }
+  100% { transform: translate3d(-20px, max(108vh, 700px), 0) rotate(210deg); }
+}
+@media (min-aspect-ratio: 17/10) and (min-width: 901px) {
+  .welcome-scene { width: max(900px, 169svh); mask-image: linear-gradient(to right, transparent, black 24%); }
+  .welcome-left-trees { display: none; }
+  .welcome-copy h1 { font-size: clamp(38px, min(4.5vw, 8vh), 82px); }
+}
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .teacher-welcome { min-height: 100svh; padding: 90px 20px clamp(49vw, 58svh, 78vw); text-align: center; }
+  .welcome-header > div { font-size: 17px; }
+  .welcome-copy { margin: 0 auto; width: 100%; max-width: 460px; }
+  .welcome-season { justify-content: center; font-size: 21px; gap: 6px; }
+  .welcome-season svg { width: 32px; }
+  .welcome-copy h1 { font-size: clamp(34px, 9.4vw, 53px); margin: 12px 0 14px; }
+  .welcome-note { margin: 0 auto 22px; font-size: 16px; }
+  .welcome-scene { width: clamp(100%, 115svh, 171%); }
+  .welcome-hint { margin-top: 9px; font-size: 13px; }
+}
+@media (min-width: 901px) and (max-height: 760px) {
+  .welcome-copy h1 { margin: 14px 0; }
+  .welcome-note { margin-bottom: 20px; font-size: 16px; }
+  .welcome-season { font-size: 21px; }
+}
+@media (min-width: 901px) and (max-height: 720px) {
+  .welcome-scene { mask-image: linear-gradient(to right, transparent 35%, black 49%); }
+}
+@media (max-width: 900px) and (min-aspect-ratio: 3/2) {
+  .teacher-welcome { padding: 68px 0 20px; text-align: left; }
+  .welcome-copy { margin: 0 0 0 5.5%; width: 44%; }
+  .welcome-season { justify-content: flex-start; font-size: 18px; }
+  .welcome-copy h1 { font-size: clamp(26px, 4.5vw, 38px); margin: 6px 0 10px; }
+  .welcome-note { margin-bottom: 14px; font-size: 14px; }
+  .welcome-scene { width: min(100%, 155svh); mask-image: linear-gradient(to right, transparent 25%, black 52%); }
+  .welcome-hint { font-size: 12px; }
+}

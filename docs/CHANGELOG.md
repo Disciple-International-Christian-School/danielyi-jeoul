@@ -2,6 +2,11 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-21 — Seasonal teacher welcome
+
+- Before sign-in, teachers see a school scene and a daily message. The Seoul calendar selects Christmas on December 1–25, winter from December 26 through February, spring in March–May, summer in June–August and autumn in September–November.
+- Teachers can pause motion or use their device's reduced motion preference. The reusable welcome component receives the theme control and sign-in content from the portal. It does not access account data or change Google sign-in.
+
 ## 2026-12-21 — Teacher Google sign-in button
 
 - Teacher sign-in uses the official multicolor Google G image with a white, outlined button and a visible pending state. Keyboard focus and a 44-pixel touch target are retained. The existing OAuth action and callback remain in use. The logo image is loaded from Google Developers.
