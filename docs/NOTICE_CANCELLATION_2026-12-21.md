@@ -1,0 +1,49 @@
+# December 21, 2026 incident handoff — cancellations after notice cutoff
+
+**Language / 언어:** [English](NOTICE_CANCELLATION_2026-12-21.md) | [한국어](NOTICE_CANCELLATION_2026-12-21.ko.md)
+
+**Open. Read-only investigation and simulation completed.** Last checked around 22:46 KST on December 21 against `main` at `bfa107a`. This investigation made no changes to the ledger, submissions, published notices, allocations, functions or deployment. Josh has not approved production corrections.
+
+## Where to resume
+
+1. **Check whether the December 22 notice has closed.** At 17:54 on December 21 another group entry with the same reason and value was scheduled for the next day. It includes students with merits tied to cancelled penalties. Confirm with the discipline team whether this is a separate event. Keep it out of the December 21 replay and leave it in place pending clarification.
+2. Before the next cutoff, compare the current preview with the correction scenario using read-only data and report the difference. If the cutoff has passed, trace later allocations, submissions, carryovers and weekly settlements as well. Preserve the published snapshot and avoid invoking the cutoff RPC for testing.
+3. Ask Josh to confirm which event to retain, how to handle one possible duplicate, how to correct completed obligations and which credits to restore. Obtain explicit approval for the specific student record changes. Exclude students, class identifiers, individual record IDs and raw logs from public issues and PRs.
+
+## Observations by time
+
+| KST | Observation |
+| --- | --- |
+| Dec 18 at 18:43 and Dec 21 at 08:24 | Two group penalties with the same reason and value of two points were entered for December 21. |
+| 08:45:41 and 08:46:05 | The notice closed and was then published. |
+| 09:35 and 10:24–10:30 | One separate cancellation preceded 16 individual cancellations across the two groups. Five came from the first entry and eleven from the second. One student retained both records. |
+| Around 13:33 | The printed notice data and live queue each contained 93 records school-wide. No new ledger inserts occurred from 10:31 through this check. |
+| Around 22:46 | Both lists contained 63 records school-wide and none pending for the affected class. Staff recorded all five review candidates as submitted after the first deadline and within the second. Submission status does not establish actual work completed. |
+
+The allocation total still includes 21 merit points tied to cancelled group penalties and one tied to the separate cancellation. All 22 remain within their validity window on the following day. **The 22 points are gross allocations.** Reapply eligible credits to surviving obligations before determining the net balance to restore. The comparison excludes a separate cancellation in another class.
+
+## Reproducing the afternoon comparison
+
+- Read the original cutoff from `discipline.seondo_notice_batches`. Reconcile first regular rows in `seondo_notice_entries` with `reflection_records`, `point_records` and `seondo_merit_allocations`. Avoid charging carryovers or doubled entries again. Cross-check creation time, occurrence date, reason, value and internal student key to distinguish the two groups.
+- Follow the [offset function](../supabase/migrations/20261130101311_same_day_merit_offsets.sql) for each student in ascending penalty value, creation time and ledger ID order. Deduct prior batches' usage. Preserve the same-day exception and five-school-day validity rule, excluding merits received after the original cutoff. The live function skips frozen rows, so replay historical calculations separately.
+- All 42 original page counts and allocations matched before excluding the 17 cancelled records. These are afternoon scenarios before submissions. They do not describe the evening queue or authorize changes.
+
+| Afternoon comparison for the affected class | Students | Visible records | Base pages | Merits used |
+| --- | ---: | ---: | ---: | ---: |
+| Visible after cancellations with original allocations | 10 | 12 | 24 | 52 |
+| Replay excluding cancellations and reallocating credits | 6 | 7 | 15 | 39 |
+| Also exclude one possible duplicate | 6 | 7 | 15 | 37 |
+
+Five obligations would drop by nine base pages in total. One student retains another obligation, so the number of students changes by four. Preserve submission history and avoid blanket credit grants.
+
+## Confirmed behavior and separate performance issue
+
+- [Deletion](../src/lib/api.ts) in `useDeletePointRecord` sets `deleted_at` and invalidates reads. The [notice query](../supabase/migrations/20261209002252_optimize_frozen_seondo_notice_reads.sql) excludes cancelled sources. The [allocation function](../supabase/migrations/20261118024206_seondo_unified_live_reflection_pages.sql) `private.seondo_merit_allocated` sums allocations without checking cancellation. Other frozen penalties retain their pages. Agreement between screens does not prove that balances are correct.
+- From 10:26 to 10:35 the shared database logged 69 statement timeouts. HTTP 500 responses separately totaled nine for `v_student_summary`, seven for `get_seondo_notice` and three for `v_reflections`. These measures overlap. All 16 cancellation writes succeeded. Later samples showed no further 500s on these reads. The causal role of repeated cancellations in the read load remains unproven. See the [December 9 performance audit](PERFORMANCE_AUDIT_2026-12-09.md).
+
+## Verification and closure
+
+- Follow the [discipline rules](DISCIPLINE_RULES.md). Preserve historical publication evidence separately from corrected effective obligations. Check allocations, remaining pages, completed submissions and downstream decisions together. Ignoring cancelled allocations alone leaves frozen page differences unresolved.
+- Use synthetic cases for cancellations before and after cutoff, mixed batches, retries, full and partial offsets, late submissions, next-day entries and carryovers. Verify no double spending or restoration, and no changes to unrelated students or dates.
+- Test performance separately. Measure overlapping reads from [student detail](../src/App.tsx) `refreshDetail` and post-delete invalidation. Compare request counts and latency for individual and batch cancellation.
+- Rehearse any approved correction with rollback before committing it. Recheck the ledger, usable merits, dashboard, reflection queue, notice and print, following cutoff and settlements. Record the differences before closing the issue and update the [checklist](IMPLEMENTATION_TODO.md).

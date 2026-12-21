@@ -8,6 +8,7 @@ Canonical paths open in English. Use the selector for the corresponding Korean e
 
 | Document | Purpose |
 | --- | --- |
+| [December 21 handoff on post-cutoff cancellations](NOTICE_CANCELLATION_2026-12-21.md) | Open merit allocation issue and next cutoff checks. |
 | [Project case study](PROJECT_CASE_STUDY.md) | Read dates, evidence, and ownership together. |
 | [Key issues and open decisions](KEY_ISSUES.md) | Read status qualifiers and verification limits. |
 | [Operations roadmap](OPERATIONS_ROADMAP.md) | Read dates, evidence, and ownership together. |

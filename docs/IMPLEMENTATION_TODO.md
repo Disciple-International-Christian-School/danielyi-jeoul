@@ -2,6 +2,16 @@
 
 **Language / 언어:** [English](IMPLEMENTATION_TODO.md) | [한국어](IMPLEMENTATION_TODO.ko.md)
 
+## Priority operational issue
+
+[December 21 handoff on post-cutoff cancellations](NOTICE_CANCELLATION_2026-12-21.md)
+
+- [ ] Check the next cutoff and scheduled entry intent. Preserve submission history.
+- [ ] Simulate merit reallocation and page counts after cancellation. Production corrections need separate approval.
+- [ ] Reproduce read load and timeouts during repeated cancellations and add regression coverage.
+
+## Original cut-over checklist
+
 Historical checklist for the October 26 cut-over: final secondary-school weekly balances through October 25 replace old events in official aggregation; daily events/automatic merits accumulate from October 26. Elementary data and original audit events are preserved. Later [reset](OPERATIONS_2026-10-27.md), [merit](DEPARTMENT_MERITS.md), and [rule](DISCIPLINE_RULES.md) decisions supersede the relevant initial state.
 
 - [x] Preserve eight weeks/898 original rows, 873 linked balances, and 22 unlinked rows separately.
