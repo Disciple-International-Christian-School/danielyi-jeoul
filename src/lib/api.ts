@@ -1941,19 +1941,23 @@ export interface PenaltyGroup {
   id: string;
   created_at: string;
   occurred_on: string;
-  grade: number;
+  grade: number | null;
   homeroom: string | null;
   item: string;
   points: number;
   size: number;
+  historical?: boolean;
+  active_count?: number;
+  cancelled_count?: number;
+  other_count?: number;
   blocked: string | null;
 }
 
-export function usePenaltyGroups(day: string, open: boolean) {
+export function usePenaltyGroups(day: string | null, open: boolean) {
   const { admin } = useAuth();
   return useQuery({
     queryKey: ['penalty-groups', admin?.userId, admin?.disciplineScope, day],
-    enabled: open && !!day && admin?.role === 'SEONDO',
+    enabled: open && (day === null || !!day) && admin?.role === 'SEONDO',
     retry: false,
     staleTime: 0,
     queryFn: async () => {

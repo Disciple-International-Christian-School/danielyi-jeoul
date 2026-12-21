@@ -8,6 +8,7 @@
 
 - [x] Implement author-only cancellation of new group penalties and test cutoff ordering on an isolated database.
 - [x] Apply and verify the group RPCs in production (`20261221153115`).
+- [x] Restore 24 evidenced historical groups as read-only receipts and verify unchanged source ledger, reflections, notices and merit allocations.
 - [ ] Verify the first authorized live UI use. Historical corrections and the replay proposal remain separate.
 - [ ] Check the next cutoff and scheduled entry intent. Preserve submission history.
 - [x] Simulate merit reallocation and page counts for both scheduled entry scenarios.

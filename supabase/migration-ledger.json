@@ -583,6 +583,12 @@
       "name": "group_penalty_cancellation",
       "status": "TRACKED",
       "file": "supabase/migrations/20261221153115_group_penalty_cancellation.sql"
+    },
+    {
+      "version": "20261221154611",
+      "name": "historical_penalty_groups",
+      "status": "TRACKED",
+      "file": "supabase/migrations/20261221154611_historical_penalty_groups.sql"
     }
   ]
 }
