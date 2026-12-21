@@ -1,4 +1,4 @@
--- Review candidate for same-day cancellations. No historical data backfill.
+-- Reconcile eligible same-day cancellations. No historical data backfill.
 -- Only the original regular batch can be adjusted. Capture every changed value
 -- before replacing effective pages/allocations. No student names or auth payloads.
 create table discipline.seondo_cancellation_history (
@@ -17,6 +17,8 @@ create table discipline.seondo_cancellation_history (
 );
 alter table discipline.seondo_cancellation_history enable row level security;
 revoke all on discipline.seondo_cancellation_history from public, anon, authenticated, service_role;
+create index seondo_cancellation_batch_idx on discipline.seondo_cancellation_history(batch_id);
+create index seondo_cancellation_reflection_idx on discipline.seondo_cancellation_history(reflection_id);
 create unique index seondo_cancellation_once on discipline.seondo_cancellation_history(reflection_id)
   where cancelled;
 
@@ -147,6 +149,7 @@ declare
   batch bigint;
   day_key date;
   target integer;
+  reconciled boolean := false;
   change record;
   actor_id uuid := auth.uid();
 begin
@@ -179,12 +182,14 @@ begin
     where e.batch_id=batch and e.core_student_id=old.core_student_id
     order by r.id for update of r;
   for change in select * from private.seondo_cancellation_plan(batch,old.core_student_id) loop
+    if change.cancelled and change.rid=target then reconciled:=true; end if;
     if change.cancelled and change.rid<>target then
       raise exception '이전 취소 건의 상점 사용 내역을 먼저 확인하세요.';
     end if;
     if change.submitted or exists(select from public.reflection_records r
-      where r.id=change.rid and r.due_at<=clock_timestamp()) then
-      raise exception '제출 완료 또는 기한이 지난 반성문에 영향을 줍니다. 관리자 정정이 필요합니다.';
+      where r.id=change.rid and (r.due_at<=clock_timestamp() or r.deadline_changed_by is not null
+        or r.deadline_change_reason is not null or r.submitted_at is not null)) then
+      raise exception '제출 완료, 기한 변경 또는 기한이 지난 반성문에 영향을 줍니다. 관리자 정정이 필요합니다.';
     end if;
     if exists(select from public.reflection_records r
       join public.point_records p on p.id=r.point_record_id
@@ -204,6 +209,9 @@ begin
     update discipline.seondo_notice_entries set pages=change.new_pages
       where batch_id=batch and reflection_id=change.rid;
   end loop;
+  if not reconciled then
+    raise exception '원본 벌점과 출력 기준이 다릅니다. 관리자 정정이 필요합니다.';
+  end if;
   return new;
 end;
 $$;

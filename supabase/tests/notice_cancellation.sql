@@ -68,6 +68,21 @@ begin
   exception when raise_exception then
     if sqlerrm not like '마감 이력%' then raise; end if;
   end;
+  begin
+    update public.reflection_records set deadline_change_reason='Reviewed' where id=102;
+    update public.point_records set deleted_at=now() where id=101;
+    raise exception 'Changed deadline accepted';
+  exception when raise_exception then
+    if sqlerrm not like '제출 완료%' then raise; end if;
+  end;
+  begin
+    update discipline.seondo_notice_entries set core_student_id=(select core_student_id from public.students where id=5)
+      where reflection_id=101;
+    update public.point_records set deleted_at=now() where id=101;
+    raise exception 'Mismatched student accepted';
+  exception when raise_exception then
+    if sqlerrm not like '원본 벌점%' and sqlerrm not like 'Cannot reproduce%' then raise; end if;
+  end;
   update public.point_records set deleted_at=now() where id in (101,202);
   if private.seondo_merit_allocated(103)<>2 or private.seondo_merit_allocated(203)<>2
     or exists(select from discipline.seondo_merit_allocations where reflection_id in (101,202))
