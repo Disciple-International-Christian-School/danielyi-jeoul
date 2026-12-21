@@ -2607,7 +2607,7 @@ function TeacherRoute() {
   const { admin, loading } = useAuth();
   if (loading) return <LoadingState />;
   if (admin?.role === 'COMPUTER') return <Redirect to="/computer/entry" />;
-  return <TeacherPortal themeControl={<ThemeToggle dark={dark} toggle={toggle} />} />;
+  return <TeacherPortal themeControl={<ThemeToggle dark={dark} toggle={toggle} iconOnly />} />;
 }
 
 function Router() {
