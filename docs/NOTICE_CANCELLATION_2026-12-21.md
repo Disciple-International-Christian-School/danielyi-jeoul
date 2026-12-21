@@ -50,9 +50,19 @@ Excluding the remaining possible duplicate from the previous day leaves the seco
 - Review manually when a later cutoff, settlement, unresolved cancellation or baseline mismatch is detected, or a changed obligation is submitted or overdue. See the rollout above.
 - The [disposable database checks](../supabase/tests/notice_cancellation.sql) and [query refresh checks](../scripts/test-point-refresh.mjs) do not measure production load. Cache counts across 16 consecutive cancellations cannot establish that production timeouts are resolved.
 
+## Earlier cutoffs reviewed on December 22 before the morning cutoff
+
+Eleven penalties cancelled from November 24 through December 17 retained 14 merits. The replay matched all 71 initial page counts and per-credit allocations for nine affected students from their first affected cutoff through December 21. It reserved earlier spending and respected occurrence dates, entry order, school-day validity and the same-day exception. Carryovers consumed no additional merits. We then excluded the 11 cancelled obligations and replayed the same cutoffs.
+
+- Eight merits would offset other obligations. Five submitted records would lose six base pages in total, and one unsubmitted record would fall from two base pages to zero. Doubled copies are excluded from the base-page reduction. The records do not establish the work actually completed.
+- The unsubmitted record was still visible as four doubled pages in the live and preview lists. Correcting that item alone would remove one of the 79 entries. A separate penalty for the same student remains valid.
+- Three merits directly attached to cancelled obligations were still valid. Replaying the order changes which credits are spent. Of six remaining merits, four have expired and one each would remain valid through December 22 and 23. Do not issue new credits.
+- One cancellation after weekly close would change the recalculated weekly net from −10 to −8. The training threshold still applies. No eligibility change was identified. The December monthly settlement remains open.
+- This review was read-only. Before a correction, check the latest cutoff, submissions, original penalty identifiers, allocation differences, carryovers and approval scope. Keep identifiers and names out of public records.
+
 ## Where to resume
 
-Confirm the intent of the scheduled December 22 entry and the remaining possible duplicate from the previous day with staff. Keep both intact pending review. Eleven earlier cancelled obligations with 14 allocated merits require a separate review of subsequent cutoffs, carryovers, settlements and validity, plus approval before correction. Keep identities and raw logs out of public artifacts.
+Confirm the intent of the scheduled December 22 entry and the remaining possible duplicate from the previous day with staff. Keep both intact pending review. Use the separate earlier-cutoff review above for any authorized correction. Keep identities and raw logs out of public artifacts.
 
 ## Observations by time
 
