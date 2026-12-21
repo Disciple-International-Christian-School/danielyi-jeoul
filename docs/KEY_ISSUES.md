@@ -5,6 +5,8 @@
 
 [Documentation index](README.md) · [Main README](../README.md)
 
+**Open** · [December 21 handoff on post-cutoff cancellations](NOTICE_CANCELLATION_2026-12-21.md). Merits remain charged to cancelled penalties. Check the next cutoff and submission history before deciding on corrections.
+
 > **Documentation review: 2026-10-26.** This page summarizes decisions, roadmaps, and change logs stored in Git; it is **not** a live database audit. A verification-needed label does not imply a production incident.
 
 ## Status at a glance
