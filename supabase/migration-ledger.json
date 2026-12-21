@@ -577,6 +577,12 @@
       "name": "computer_penalties",
       "status": "TRACKED",
       "file": "supabase/migrations/20261209095817_computer_penalties.sql"
+    },
+    {
+      "version": "20261221153115",
+      "name": "group_penalty_cancellation",
+      "status": "TRACKED",
+      "file": "supabase/migrations/20261221153115_group_penalty_cancellation.sql"
     }
   ]
 }
