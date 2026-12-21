@@ -128,7 +128,7 @@ jobs:
             -f supabase/migrations/20261120153500_cancelled_notice_live_queue.sql \
             -f supabase/migrations/*_same_day_merit_offsets.sql \
             -f supabase/tests/seondo_same_day_merit_offsets.sql
-      - name: Exercise the proposed cancellation replay in a disposable transaction
+      - name: Exercise post-cutoff cancellation replay in a disposable transaction
         env:
           PGPASSWORD: postgres
         run: |
@@ -136,7 +136,7 @@ jobs:
             -c 'BEGIN' \
             -f supabase/migrations/20261209002252_optimize_frozen_seondo_notice_reads.sql \
             -f supabase/tests/fixtures/notice_cancellation_scope.sql \
-            -f supabase/proposals/notice_cancellation.sql \
+            -f supabase/migrations/20261221225042_seondo_cancellation_reconciliation.sql \
             -f supabase/tests/notice_cancellation.sql \
             -c 'ROLLBACK'
       - name: Verify cancellation races in both lock orders
@@ -166,7 +166,7 @@ jobs:
             -f supabase/tests/fixtures/penalty_groups.sql \
             -f supabase/migrations/20261221153115_group_penalty_cancellation.sql \
             -f supabase/tests/fixtures/notice_cancellation_scope.sql \
-            -f supabase/proposals/notice_cancellation.sql \
+            -f supabase/migrations/20261221225042_seondo_cancellation_reconciliation.sql \
             -f supabase/tests/group_penalty_cancellation.sql \
             -f supabase/tests/fixtures/historical_penalty_groups.sql \
             -f supabase/migrations/20261221154611_historical_penalty_groups.sql \

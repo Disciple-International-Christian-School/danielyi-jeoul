@@ -13,7 +13,7 @@ for order in cutoff-first cancel-first; do
   psql -d "$db" -v ON_ERROR_STOP=1 -c BEGIN \
     -f supabase/migrations/20261209002252_optimize_frozen_seondo_notice_reads.sql \
     -f supabase/tests/fixtures/notice_cancellation_scope.sql \
-    -f supabase/proposals/notice_cancellation.sql \
+    -f supabase/migrations/20261221225042_seondo_cancellation_reconciliation.sql \
     -f <(sed '/^-- Before cutoff/,$d' supabase/tests/notice_cancellation.sql) -c COMMIT
   if [[ $order == cutoff-first ]]; then first=$close; second=$cancel; else first=$cancel; second=$close; fi
   PGAPPNAME=replay-first psql -d "$db" -v ON_ERROR_STOP=1 -c "begin; $common $first select pg_sleep(6); commit;" >"$work/first" 2>&1 &

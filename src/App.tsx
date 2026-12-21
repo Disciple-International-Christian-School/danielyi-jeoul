@@ -506,7 +506,9 @@ function StudentDetailPage() {
     const kind = record.type === 'NEGATIVE' ? '벌점' : '상점';
     const warning = record.reflection?.submitted
       ? '제출 처리된 기록입니다. 제출 이력과 상점 배정을 먼저 확인하세요.'
-      : '출력 마감 후에는 상점 배정과 반성문 분량을 별도로 확인해야 합니다.';
+      : record.type === 'NEGATIVE'
+        ? '오늘 출력 마감 때 상점이 쓰인 벌점은 취소 시 다시 상쇄합니다. 제출 완료나 기한 변경 등으로 자동 정정이 어려우면 취소가 중단됩니다.'
+        : '이미 사용한 상점인지 확인하세요. 상점 취소는 반성문 분량을 자동으로 다시 계산하지 않습니다.';
     const prompt = [
       `${student.name} · ${kind} ${record.points}점 · ${record.item}`,
       `발생일 ${record.recordedAt} · 입력 ${dateTimeLabel(record.createdAt)} · #${record.id}`,
@@ -1223,7 +1225,7 @@ function ReportsPage() {
             </p> : previewMode
               ? <p className="muted" data-testid="notice-preview-status">
                 실시간 미리보기 {dailyRows.length}건 · 출력 전 <strong>출력 마감 확정</strong> 필요.
-                현재 상점 상쇄를 반영한 페이지 수입니다. 공지 게시 시 확정되며, 그전에는 입력에 따라 바뀔 수 있습니다.
+                상점 상쇄를 반영한 분량입니다. 출력 마감 뒤에도 당일 벌점 취소로 분량이 줄어들 수 있습니다.
               </p>
               : <p className="muted">해당 날짜의 확정된 공지가 없습니다.</p>}
             {todayNotice && batch && !batch.published_at && <p className="muted">명단을 인쇄해 게시한 뒤 게시를 확정해 주세요.</p>}
@@ -1261,7 +1263,7 @@ function ReportsPage() {
       {noticeText.trim() && <p className="print-notice-text" style={{ whiteSpace: 'pre-wrap' }}>{noticeText}</p>}
       {mode === 'DAILY' ? <>
         {previewMode && <p className="muted" data-testid="notice-preview-disclaimer">
-          실시간 반성문 대상 명단 · 상점 상쇄 반영. 페이지 수는 게시 전까지 변경될 수 있으며 게시 이후에는 고정됩니다.
+          실시간 반성문 대상 명단입니다. 출력 마감 뒤에도 당일 벌점 취소로 분량이 줄어들 수 있습니다.
         </p>}
         <div className="print-summary">
           <span>오늘 반성문 미제출 <strong>{filteredDaily.filter((row) => !row.double).length}</strong>건</span>

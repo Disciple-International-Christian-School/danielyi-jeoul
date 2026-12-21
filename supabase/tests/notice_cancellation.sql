@@ -1,4 +1,4 @@
--- Disposable CI only. Run with the proposal installed inside a rollback transaction.
+-- Disposable CI only. Run with the replay migration installed inside a rollback transaction.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000100',true);
 select set_config('test.role','lead',true);
 select set_config('test.today','2026-11-30',true);

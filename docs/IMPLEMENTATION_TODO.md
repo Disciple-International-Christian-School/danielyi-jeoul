@@ -9,10 +9,11 @@
 - [x] Implement author-only cancellation of new group penalties and test cutoff ordering on an isolated database.
 - [x] Apply and verify the group RPCs in production (`20261221153115`).
 - [x] Restore 24 evidenced historical groups as read-only receipts and verify unchanged source ledger, reflections, notices and merit allocations.
-- [ ] Verify the first authorized live UI use. Historical corrections and the replay proposal remain separate.
+- [ ] Verify the first authorized live UI use.
 - [ ] Check the next cutoff and scheduled entry intent. Preserve submission history.
 - [x] Simulate merit reallocation and page counts for both scheduled entry scenarios.
-- [ ] Confirm completed submission policy and verify actual scopes and concurrent cutoffs. Production corrections need separate approval.
+- [x] Deploy same-day replay (`20261221225042`) and verify both lock orders. Complete the approved December 21 repair, restoring 14 net merits while preserving submissions. Live and preview lists matched.
+- [ ] Review 11 older cancelled obligations across subsequent cutoffs before any further correction.
 - [ ] Reproduce read load and timeouts during repeated cancellations and add regression coverage.
 
 ## Original cut-over checklist
