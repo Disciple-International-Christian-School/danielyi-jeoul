@@ -875,3 +875,27 @@ html { -webkit-text-size-adjust: 100%; }
 .computer-rule span, .data-table td.computer-history-rules { white-space: normal; overflow-wrap: anywhere; }
 .computer-rule strong { white-space: nowrap; }
 .computer-filter { max-width: 12rem; margin: 16px 0; }
+
+/* Google Identity light button; keep the official multicolor logo on white. */
+.google-sign-in {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 1px solid #747775;
+  border-radius: 22px;
+  background: #fff;
+  color: #1f1f1f;
+  font-family: 'Google Sans', Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+.google-sign-in img { width: 18px; height: 18px; flex: 0 0 18px; }
+.google-sign-in:hover:not(:disabled) { background: #f8faff; box-shadow: 0 1px 2px #3c40434d; }
+.google-sign-in:focus-visible { outline: 2px solid #1a73e8; outline-offset: 3px; }
+.google-sign-in:disabled { cursor: wait; opacity: .65; }
