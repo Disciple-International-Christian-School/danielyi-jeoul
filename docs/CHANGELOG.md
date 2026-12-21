@@ -2,6 +2,10 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-21 — Teacher theme button
+
+- The teacher portal uses the shared borderless, icon-only theme button, matching the administrator toolbar. It displays a moon in light mode and a sun in dark mode, retaining its accessible label, toggle state, and 44-pixel touch target.
+
 ## 2026-12-14 — First-login password change repair
 
 - The password function forwards the verified caller token to the Auth self-service endpoint. A server client with only an Authorization header has no stored SDK session, so its previous `updateUser` call could fail before changing the password. Profile completion still follows a successful Auth response; no account flags are bypassed.
