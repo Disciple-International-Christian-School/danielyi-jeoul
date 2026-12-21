@@ -152,3 +152,13 @@ jobs:
             -f supabase/migrations/20261204002947_group_merit_entry.sql \
             -f supabase/migrations/20261209095817_computer_penalties.sql \
             -f supabase/tests/computer_penalties.sql
+      - name: Verify atomic group cancellation and frozen notice protection
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c 'BEGIN' \
+            -f supabase/tests/fixtures/penalty_groups.sql \
+            -f supabase/proposals/group_penalty_cancellation.sql \
+            -f supabase/tests/group_penalty_cancellation.sql \
+            -c 'ROLLBACK'

@@ -4,6 +4,19 @@
 
 **Open. Read-only investigation and simulation completed.** Last checked around 22:46 KST on December 21 against `main` at `bfa107a`. This investigation made no changes to the ledger, submissions, published notices, allocations, functions or deployment. Josh has not approved production corrections.
 
+## December 22 follow-up · 00:02 KST
+
+[PR #91](https://github.com/Disciple-International-Christian-School/danielyi-jeoul/pull/91) reached Netlify production at `03251d0`. It adds duplicate warnings and single-record safeguards. The replay SQL is still a proposal. At 00:02 KST the latest cutoff was December 21. Check again before deciding on any correction. No student records were changed in this follow-up.
+
+A single cancellation updates only the selected row. The cancelled rows came from two separate saves with the same occurrence date, reason and points. The activity log cannot establish the operator’s intent. Separately, the cutoff had already fixed the merit allocations. Even cancelling one complete group after cutoff would require a review of those allocations.
+
+### Group cancellation · pending database approval
+
+- In **Demerit entry → Group history and cancellation**, choose the occurrence date, then verify the KST input timestamp, group number, class, count, reason and per-student points. Only the original discipline account can see and cancel its own in-scope groups for today or a future day. Clicking a button requires a second confirmation.
+- The [database proposal](../supabase/proposals/group_penalty_cancellation.sql) saves exact point IDs inside the existing group writer. It covers new demerits only. Never infer older groups by time, date or reason. Leave historical and scheduled incident records untouched. A changed, partially cancelled, settled, submitted, allocated or frozen group requires review. Never work around a block by deleting its members individually.
+- [Rollback tests](../supabase/tests/group_penalty_cancellation.sql) cover duplicate submissions, two identical groups, scope and ownership, stale members and frozen state. Local two-connection tests covered both cutoff orders and concurrent cancellations. Browser tests used simulated responses. Production has no new RPCs yet.
+- Before activating, recheck live migrations and the shared ledger, review the authenticated grants and rehearse with production-equivalent policies and triggers in a rollback transaction. After approval apply the proposal as an owned migration, record the actual version in both ledgers and verify the read path before releasing the UI. Do not install the separate replay proposal as part of this change. Preserve the group table if the UI must be rolled back.
+
 ## Follow-up after 23:00 KST
 
 **No production rollout.** At 23:01 the next cutoff had not occurred. The intent of the scheduled group remains unknown. After matching all 42 original page and allocation records, we projected the following group alone at 00:01 the next day, assuming no further inputs.

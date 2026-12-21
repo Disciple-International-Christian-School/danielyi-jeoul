@@ -11,7 +11,10 @@ let affected = 1;
 const supabase = createClient('https://fixture.invalid', 'test', {
   auth: { persistSession: false, autoRefreshToken: false },
   global: { fetch: async (url, options) => {
-    calls.push({ url: new URL(url), method: options.method });
+    calls.push({ url: new URL(url), method: options.method, body: options.body });
+    if (url.toString().endsWith('/rpc/cancel_penalty_group')) {
+      return new Response(JSON.stringify(affected), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
     return new Response(null, {
       status: options.method === 'PATCH' ? 204 : 200,
       headers: { 'content-range': '*/' + affected },
@@ -67,6 +70,26 @@ assert.deepEqual(counts, { students: 16, 'point-records': 16, 'discipline-histor
 for (const key of inactive) assert.equal(cache.getQueryState(key).isInvalidated, true);
 affected = 0;
 await assert.rejects(cancel.mutationFn({id: 1}), /취소를 확인하지 못했습니다/);
+// One group, one server decision, one refresh per mounted query regardless of size.
+calls.length = 0;
+unsubscribe.push(watch(['penalty-groups','author','day']));
+const batch = api.useCancelPenaltyGroup();
+assert.equal(batch.retry, false);
+const receipt = { id: '42', size: 16 };
+affected = 16;
+const previous = counts.students;
+assert.equal(await batch.mutationFn(receipt), 16);
+await batch.onSettled();
+assert.equal(calls.length, 1);
+assert.equal(calls[0].method, 'POST');
+assert.equal(calls[0].url.pathname, '/rest/v1/rpc/cancel_penalty_group');
+assert.deepEqual(JSON.parse(calls[0].body), { p_group_id: '42' });
+assert.equal(counts.students, previous + 1);
+assert.equal(counts['penalty-groups'], 1);
+affected = 0;
+assert.equal(await batch.mutationFn(receipt), 0);
+affected = 1;
+await assert.rejects(batch.mutationFn(receipt), /취소 결과를 확인하지 못했습니다/);
 for (const stop of unsubscribe) stop();
 cache.clear();
-console.log('Point changes: duplicate check, 16 cancellations, cache refresh and stale write checks passed.');
+console.log('Point changes: duplicate check, 16 individual cancellations, one batch, cache refresh and stale write checks passed.');

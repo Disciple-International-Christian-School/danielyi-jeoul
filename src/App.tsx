@@ -1,3 +1,4 @@
+import { PenaltyGroups } from '@/components/penalty-groups';
 import { schoolLevelForGrade } from '@/lib/school-level';
 import { TestProfilePage, TestProfileResults, findTestProfiles } from '@/components/test-profiles';
 import { computerLoginId, usesComputerIdentity } from '../supabase/functions/_shared/computer-account';
@@ -613,7 +614,7 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
     const pointValue = Number(entryPoints);
     if (bulk) {
       const groupLabel = groupRoom || `G${groupGrade} 전체`;
-      const fingerprint = JSON.stringify([groupGrade, groupRoom, groupIds, itemName, pointValue, recordedAt]);
+      const fingerprint = JSON.stringify([admin.userId, type, groupGrade, groupRoom, groupIds, itemName, pointValue, recordedAt]);
       if (requestRef.current?.fingerprint !== fingerprint) {
         savingRef.current = true;
         setCheckingGroup(true);
@@ -863,6 +864,8 @@ function PointEntryPage({ type }: { type: 'NEGATIVE' | 'POSITIVE' }) {
       </form>
 
       <div>
+        {negative && admin?.role === 'SEONDO' &&
+          <PenaltyGroups key={admin.userId} initialDay={recordedAt || today()} saving={saving} />}
         <div className="card card-pad">
           <div className="eyebrow">빠른 입력</div>
           <h2 className="section-title" style={{ marginTop: 10 }}>같은 사유로 연속 입력</h2>

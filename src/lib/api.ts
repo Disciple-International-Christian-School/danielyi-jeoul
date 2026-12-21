@@ -1937,10 +1937,54 @@ export function useCreateGroupPoint() {
   });
 }
 
+export interface PenaltyGroup {
+  id: string;
+  created_at: string;
+  occurred_on: string;
+  grade: number;
+  homeroom: string | null;
+  item: string;
+  points: number;
+  size: number;
+  blocked: string | null;
+}
+
+export function usePenaltyGroups(day: string, open: boolean) {
+  const { admin } = useAuth();
+  return useQuery({
+    queryKey: ['penalty-groups', admin?.userId, admin?.disciplineScope, day],
+    enabled: open && !!day && admin?.role === 'SEONDO',
+    retry: false,
+    staleTime: 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('my_penalty_groups', { p_day: day });
+      if (error?.code === 'PGRST202') throw new Error('일괄 취소 기능은 서버 적용 전입니다.');
+      if (error || !Array.isArray(data)) throw new Error('단체 벌점 이력을 조회하지 못했습니다.');
+      return data as PenaltyGroup[];
+    },
+  });
+}
+
+export function useCancelPenaltyGroup() {
+  const client = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: async (group: PenaltyGroup) => {
+      const { data, error } = await supabase.rpc('cancel_penalty_group', { p_group_id: group.id });
+      if (error?.code === 'P0001') throw new Error(error.message);
+      if (error || (data !== 0 && data !== group.size)) {
+        throw new Error('취소 결과를 확인하지 못했습니다. 이력을 새로고침해 확인하세요.');
+      }
+      return data as number;
+    },
+    onSettled: () => refreshPointChange(client),
+  });
+}
+
 // Refresh active observers once. Mark other filters and dates stale for their next visit.
 async function refreshPointChange(client: ReturnType<typeof useQueryClient>) {
   const keys = [
-    ['point-records'], ['discipline-history'], ['point-record-archive'],
+    ['penalty-groups'], ['point-records'], ['discipline-history'], ['point-record-archive'],
     getListStudentsQueryKey(), getGetDashboardQueryKey(), getWeeklyDisciplineReportQueryKey(),
     ['seondo-notice'], getListReflectionsQueryKey(), ['seondo-settlement'],
     getDisciplineAuditLogsQueryKey(), ['teacher-point-history'],
