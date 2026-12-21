@@ -13,7 +13,8 @@
 - [ ] Check the next cutoff and scheduled entry intent. Preserve submission history.
 - [x] Simulate merit reallocation and page counts for both scheduled entry scenarios.
 - [x] Deploy same-day replay (`20261221225042`) and verify both lock orders. Complete the approved December 21 repair, restoring 14 net merits while preserving submissions. Live and preview lists matched.
-- [ ] Review 11 older cancelled obligations across subsequent cutoffs before any further correction.
+- [x] Replay the 11 earlier cancellations across later cutoffs and inspect carryovers and settlement eligibility. See the incident handoff for the December 22 snapshot.
+- [ ] Check for a new cutoff and authorization before any earlier-record correction.
 - [ ] Reproduce read load and timeouts during repeated cancellations and add regression coverage.
 
 ## Original cut-over checklist
