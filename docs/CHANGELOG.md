@@ -2,6 +2,10 @@
 
 **Language / 언어:** [English](CHANGELOG.md) | [한국어](CHANGELOG.ko.md)
 
+## 2026-12-21 — Teacher Google sign-in button
+
+- Teacher sign-in uses the official multicolor Google G image with a white, outlined button and a visible pending state. Keyboard focus and a 44-pixel touch target are retained. The existing OAuth action and callback remain in use. The logo image is loaded from Google Developers.
+
 ## 2026-12-21 — Teacher theme button
 
 - The teacher portal uses the shared borderless, icon-only theme button, matching the administrator toolbar. It displays a moon in light mode and a sun in dark mode, retaining its accessible label, toggle state, and 44-pixel touch target.
