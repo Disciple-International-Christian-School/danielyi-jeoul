@@ -7,7 +7,8 @@
 [December 21 handoff on post-cutoff cancellations](NOTICE_CANCELLATION_2026-12-21.md)
 
 - [ ] Check the next cutoff and scheduled entry intent. Preserve submission history.
-- [ ] Simulate merit reallocation and page counts after cancellation. Production corrections need separate approval.
+- [x] Simulate merit reallocation and page counts for both scheduled entry scenarios.
+- [ ] Confirm completed submission policy and verify actual scopes and concurrent cutoffs. Production corrections need separate approval.
 - [ ] Reproduce read load and timeouts during repeated cancellations and add regression coverage.
 
 ## Original cut-over checklist

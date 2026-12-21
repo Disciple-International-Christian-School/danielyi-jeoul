@@ -83,6 +83,9 @@ jobs:
       - name: Notice date isolation regression checks
         run: node scripts/test-seondo-notice-date.mjs
 
+      - name: Point cancellation and cache regression checks
+        run: node scripts/test-point-refresh.mjs
+
       - name: Password function regression checks
         run: node scripts/test-password-function.mjs
 
@@ -125,6 +128,16 @@ jobs:
             -f supabase/migrations/20261120153500_cancelled_notice_live_queue.sql \
             -f supabase/migrations/*_same_day_merit_offsets.sql \
             -f supabase/tests/seondo_same_day_merit_offsets.sql
+      - name: Exercise the proposed cancellation replay in a disposable transaction
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c 'BEGIN' \
+            -f supabase/migrations/20261209002252_optimize_frozen_seondo_notice_reads.sql \
+            -f supabase/proposals/notice_cancellation.sql \
+            -f supabase/tests/notice_cancellation.sql \
+            -c 'ROLLBACK'
       - name: Verify reflection group settings and staff grade scope
         env:
           PGPASSWORD: postgres
