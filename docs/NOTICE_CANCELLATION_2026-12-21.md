@@ -4,6 +4,23 @@
 
 **Open. Read-only investigation and simulation completed.** Last checked around 22:46 KST on December 21 against `main` at `bfa107a`. This investigation made no changes to the ledger, submissions, published notices, allocations, functions or deployment. Josh has not approved production corrections.
 
+## Follow-up after 23:00 KST
+
+**No production rollout.** At 23:01 the next cutoff had not occurred. The intent of the scheduled group remains unknown. After matching all 42 original page and allocation records, we projected the following group alone at 00:01 the next day, assuming no further inputs.
+
+| Next-day group scenario | Visible records | Base pages | Merits used |
+| --- | ---: | ---: | ---: |
+| Separate event with existing allocations | 15 | 26 | 8 |
+| Separate event after replaying the previous cancellations | 11 | 19 | 15 |
+| Same event with the scheduled group excluded | 0 | 0 | 0 |
+
+Excluding the remaining possible duplicate from the previous day leaves the second row unchanged. The comparison includes completed submissions. **The automatic correction proposal does not alter completed obligations.** The incident requires staff review and separate approval.
+
+- Student detail no longer reads the school-wide notice for a card label. Group entry checks how many active records share the date, type, reason and value before saving. Concurrent submissions can still race.
+- The [SQL proposal](../supabase/proposals/notice_cancellation.sql) stays outside migrations. When a new cancellation releases merits, it replays that student's same-day initial cutoff rows and journals the previous and revised pages and allocations. Pre-cutoff and unallocated cancellations keep existing behavior. Cancelling merits and bulk historical repairs are out of scope.
+- Review manually when a later cutoff, settlement, unresolved cancellation or baseline mismatch is detected, or a changed obligation is submitted or overdue. Before rollout, test actual role scopes and concurrent edits and cutoffs, then prepare a governed migration and ledger entry.
+- The [disposable database checks](../supabase/tests/notice_cancellation.sql) and [query refresh checks](../scripts/test-point-refresh.mjs) do not measure production load. Cache counts across 16 consecutive cancellations cannot establish that production timeouts are resolved.
+
 ## Where to resume
 
 1. **Check whether the December 22 notice has closed.** At 17:54 on December 21 another group entry with the same reason and value was scheduled for the next day. It includes students with merits tied to cancelled penalties. Confirm with the discipline team whether this is a separate event. Keep it out of the December 21 replay and leave it in place pending clarification.

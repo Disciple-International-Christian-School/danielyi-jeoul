@@ -1899,13 +1899,18 @@ export function useCreatePointRecord() {
       if (error) throw new Error(error.message);
       return id as number;
     },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['seondo-notice'] }),
-        queryClient.invalidateQueries({ queryKey: getListReflectionsQueryKey() }),
-      ]);
-    },
+    onSuccess: () => refreshPointChange(queryClient),
   });
+}
+
+// Advisory only. Independent incidents can have identical values. The write RPC
+// still checks the roster and the request ID handles retries of one submission.
+export async function countMatchingPoints(studentIds: string[], type: PointType, item: string, points: number, day: string) {
+  const { count, error } = await supabase.from('point_records').select('id', { head: true, count: 'exact' })
+    .eq('recorded_at', day).eq('type', type).eq('points', points).eq('item', item)
+    .is('deleted_at', null).is('superseded_by_import_id', null).in('core_student_id', studentIds);
+  if (error) throw new Error(error.message);
+  return count;
 }
 
 export function useCreateGroupPoint() {
@@ -1928,13 +1933,19 @@ export function useCreateGroupPoint() {
       if (error) throw new Error(error.message);
       return count as number;
     },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['seondo-notice'] }),
-        queryClient.invalidateQueries({ queryKey: getListReflectionsQueryKey() }),
-      ]);
-    },
+    onSuccess: () => refreshPointChange(queryClient),
   });
+}
+
+// Refresh active observers once. Mark other filters and dates stale for their next visit.
+async function refreshPointChange(client: ReturnType<typeof useQueryClient>) {
+  const keys = [
+    ['point-records'], ['discipline-history'], ['point-record-archive'],
+    getListStudentsQueryKey(), getGetDashboardQueryKey(), getWeeklyDisciplineReportQueryKey(),
+    ['seondo-notice'], getListReflectionsQueryKey(), ['seondo-settlement'],
+    getDisciplineAuditLogsQueryKey(), ['teacher-point-history'],
+  ];
+  await Promise.all(keys.map(queryKey => client.invalidateQueries({ queryKey })));
 }
 
 export function useUpdatePointRecord() {
@@ -1951,12 +1962,7 @@ export function useUpdatePointRecord() {
       });
       if (error) throw new Error(error.message);
     },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['seondo-notice'] }),
-        queryClient.invalidateQueries({ queryKey: getListReflectionsQueryKey() }),
-      ]);
-    },
+    onSuccess: () => refreshPointChange(queryClient),
   });
 }
 
@@ -1964,15 +1970,16 @@ export function useDeletePointRecord() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id }: { id: number }) => {
-      const { error } = await supabase.from('point_records').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+      const { error, count } = await supabase.from('point_records')
+        .update({ deleted_at: new Date().toISOString() }, { count: 'exact' })
+        .eq('id', id).is('deleted_at', null);
       if (error) throw new Error(error.message);
+      if (count !== 1) {
+        await refreshPointChange(queryClient);
+        throw new Error('취소를 확인하지 못했습니다. 이미 취소된 기록인지 또는 권한이 있는지 확인하세요.');
+      }
     },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['seondo-notice'] }),
-        queryClient.invalidateQueries({ queryKey: getListReflectionsQueryKey() }),
-      ]);
-    },
+    onSuccess: () => refreshPointChange(queryClient),
   });
 }
 
