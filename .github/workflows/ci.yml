@@ -159,6 +159,6 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
             -c 'BEGIN' \
             -f supabase/tests/fixtures/penalty_groups.sql \
-            -f supabase/proposals/group_penalty_cancellation.sql \
+            -f supabase/migrations/20261221153115_group_penalty_cancellation.sql \
             -f supabase/tests/group_penalty_cancellation.sql \
             -c 'ROLLBACK'

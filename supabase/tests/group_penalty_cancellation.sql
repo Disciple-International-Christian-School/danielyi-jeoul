@@ -97,3 +97,16 @@ begin
   exception when raise_exception then assert sqlerrm like '공지 마감%'; end;
   assert not exists(select from public.point_records where id=any(g.point_ids) and deleted_at is not null);
 end $$;
+
+-- Retiring an otherwise unreferenced account must preserve its receipt.
+do $$
+declare
+  retired uuid := gen_random_uuid();
+  saved bigint;
+begin
+  insert into auth.users(id) values(retired);
+  insert into discipline.penalty_groups(author,request_id,grade,occurred_on,item,points,point_ids)
+    values(retired,gen_random_uuid(),9,private.kst_today(),'Fixture',2,array[1]) returning id into saved;
+  delete from auth.users where id=retired;
+  assert exists(select from discipline.penalty_groups where id=saved and author is null);
+end $$;

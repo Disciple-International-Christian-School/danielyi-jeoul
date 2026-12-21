@@ -7,7 +7,8 @@
 [December 21 handoff on post-cutoff cancellations](NOTICE_CANCELLATION_2026-12-21.md)
 
 - [x] Implement author-only cancellation of new group penalties and test cutoff ordering on an isolated database.
-- [ ] Review and deploy the group RPCs and verify the UI. Historical corrections and the replay proposal remain separate.
+- [x] Apply and verify the group RPCs in production (`20261221153115`).
+- [ ] Verify the first authorized live UI use. Historical corrections and the replay proposal remain separate.
 - [ ] Check the next cutoff and scheduled entry intent. Preserve submission history.
 - [x] Simulate merit reallocation and page counts for both scheduled entry scenarios.
 - [ ] Confirm completed submission policy and verify actual scopes and concurrent cutoffs. Production corrections need separate approval.

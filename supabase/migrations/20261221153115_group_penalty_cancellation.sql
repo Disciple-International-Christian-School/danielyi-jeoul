@@ -1,7 +1,8 @@
 -- Rehearse in a rollback transaction. Never infer membership for historical entries.
 create table discipline.penalty_groups (
   id bigint generated always as identity primary key,
-  author uuid not null references auth.users(id),
+  -- Preserve the receipt if its account is retired, as with point_records.created_by.
+  author uuid references auth.users(id) on delete set null,
   request_id uuid not null,
   created_at timestamptz not null default now(),
   grade int not null check (grade between 1 and 12),
