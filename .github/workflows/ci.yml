@@ -161,4 +161,7 @@ jobs:
             -f supabase/tests/fixtures/penalty_groups.sql \
             -f supabase/migrations/20261221153115_group_penalty_cancellation.sql \
             -f supabase/tests/group_penalty_cancellation.sql \
+            -f supabase/tests/fixtures/historical_penalty_groups.sql \
+            -f supabase/migrations/20261221154611_historical_penalty_groups.sql \
+            -f supabase/tests/historical_penalty_groups.sql \
             -c 'ROLLBACK'
