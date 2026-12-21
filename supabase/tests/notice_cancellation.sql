@@ -1,7 +1,8 @@
--- Disposable CI only. Run with the proposal installed inside a rollback transaction.
+-- Disposable CI only. Run with the replay migration installed inside a rollback transaction.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000100',true);
 select set_config('test.role','lead',true);
 select set_config('test.today','2026-11-30',true);
+select set_config('test.scope','ALL',true);
 insert into auth.users values ('00000000-0000-4000-8000-000000000100');
 insert into public.admins values ('00000000-0000-4000-8000-000000000100',true,'SEONDO');
 insert into core.students(id)
@@ -40,7 +41,8 @@ declare
   n int;
 begin
   if has_function_privilege('authenticated','private.seondo_cancellation_plan(bigint,uuid)','EXECUTE')
-    or has_table_privilege('authenticated','discipline.seondo_cancellation_history','SELECT') then
+    or has_table_privilege('authenticated','discipline.seondo_cancellation_history','SELECT')
+    or has_function_privilege('authenticated','private.lock_seondo_cancellation()','EXECUTE') then
     raise exception 'Internal replay or audit data exposed';
   end if;
   if exists(select from discipline.seondo_cancellation_history)
@@ -48,12 +50,45 @@ begin
     or (select pages from discipline.seondo_notice_entries where reflection_id=102) is distinct from 1 then
     raise exception 'Pre-cutoff cancellation or initial allocation failed';
   end if;
+  perform set_config('test.scope','HIGH',true);
+  begin
+    update public.point_records set deleted_at=now() where id=101;
+    raise exception 'Out-of-scope correction accepted';
+  exception when raise_exception then
+    if sqlerrm not like '마감 이력%' then raise; end if;
+  end;
+  if exists(select from public.point_records where id=101 and deleted_at is not null)
+    or exists(select from discipline.seondo_cancellation_history) then
+    raise exception 'Out-of-scope correction changed the ledger';
+  end if;
+  perform set_config('test.scope','MIDDLE',true);
+  begin
+    update public.point_records set item='Changed',deleted_at=now() where id=101;
+    raise exception 'Mutated source accepted';
+  exception when raise_exception then
+    if sqlerrm not like '마감 이력%' then raise; end if;
+  end;
+  begin
+    update public.reflection_records set deadline_change_reason='Reviewed' where id=102;
+    update public.point_records set deleted_at=now() where id=101;
+    raise exception 'Changed deadline accepted';
+  exception when raise_exception then
+    if sqlerrm not like '제출 완료%' then raise; end if;
+  end;
+  begin
+    update discipline.seondo_notice_entries set core_student_id=(select core_student_id from public.students where id=5)
+      where reflection_id=101;
+    update public.point_records set deleted_at=now() where id=101;
+    raise exception 'Mismatched student accepted';
+  exception when raise_exception then
+    if sqlerrm not like '원본 벌점%' and sqlerrm not like 'Cannot reproduce%' then raise; end if;
+  end;
   update public.point_records set deleted_at=now() where id in (101,202);
   if private.seondo_merit_allocated(103)<>2 or private.seondo_merit_allocated(203)<>2
     or exists(select from discipline.seondo_merit_allocations where reflection_id in (101,202))
     or (select pages from discipline.seondo_notice_entries where reflection_id=102) is distinct from 0
     or not exists(select from discipline.seondo_cancellation_history
-      where reflection_id=102 and old_pages=1 and new_pages=0
+      where reflection_id=102 and source='AUTO' and actor=auth.uid() and old_pages=1 and new_pages=0
         and old_allocations='{"103":1}' and new_allocations='{"103":2}') then
     raise exception 'Wrong credit restoration or incomplete audit';
   end if;

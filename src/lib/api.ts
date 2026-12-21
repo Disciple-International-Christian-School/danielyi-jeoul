@@ -2021,7 +2021,12 @@ export function useDeletePointRecord() {
       const { error, count } = await supabase.from('point_records')
         .update({ deleted_at: new Date().toISOString() }, { count: 'exact' })
         .eq('id', id).is('deleted_at', null);
-      if (error) throw new Error(error.message);
+      if (error) {
+        if (/^(Later cutoff exists|Frozen source changed|Cannot reproduce original allocations|Overallocated merit)/.test(error.message)) {
+          throw new Error('마감 당시의 상점 배정을 확인할 수 없어 취소하지 않았습니다. 관리자에게 정정을 요청하세요.');
+        }
+        throw new Error(error.message);
+      }
       if (count !== 1) {
         await refreshPointChange(queryClient);
         throw new Error('취소를 확인하지 못했습니다. 이미 취소된 기록인지 또는 권한이 있는지 확인하세요.');

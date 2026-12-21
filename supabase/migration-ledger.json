@@ -589,6 +589,12 @@
       "name": "historical_penalty_groups",
       "status": "TRACKED",
       "file": "supabase/migrations/20261221154611_historical_penalty_groups.sql"
+    },
+    {
+      "version": "20261221225042",
+      "name": "seondo_cancellation_reconciliation",
+      "status": "TRACKED",
+      "file": "supabase/migrations/20261221225042_seondo_cancellation_reconciliation.sql"
     }
   ]
 }
