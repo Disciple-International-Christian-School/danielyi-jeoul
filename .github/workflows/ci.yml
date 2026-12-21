@@ -135,9 +135,14 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
             -c 'BEGIN' \
             -f supabase/migrations/20261209002252_optimize_frozen_seondo_notice_reads.sql \
+            -f supabase/tests/fixtures/notice_cancellation_scope.sql \
             -f supabase/proposals/notice_cancellation.sql \
             -f supabase/tests/notice_cancellation.sql \
             -c 'ROLLBACK'
+      - name: Verify cancellation races in both lock orders
+        env:
+          PGPASSWORD: postgres
+        run: bash supabase/tests/notice_cancellation_race.sh
       - name: Verify reflection group settings and staff grade scope
         env:
           PGPASSWORD: postgres
@@ -160,6 +165,8 @@ jobs:
             -c 'BEGIN' \
             -f supabase/tests/fixtures/penalty_groups.sql \
             -f supabase/migrations/20261221153115_group_penalty_cancellation.sql \
+            -f supabase/tests/fixtures/notice_cancellation_scope.sql \
+            -f supabase/proposals/notice_cancellation.sql \
             -f supabase/tests/group_penalty_cancellation.sql \
             -f supabase/tests/fixtures/historical_penalty_groups.sql \
             -f supabase/migrations/20261221154611_historical_penalty_groups.sql \

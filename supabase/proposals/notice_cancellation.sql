@@ -1,17 +1,19 @@
--- Review candidate for disposable fixtures. Not a production migration or backfill.
+-- Review candidate for same-day cancellations. No historical data backfill.
 -- Only the original regular batch can be adjusted. Capture every changed value
 -- before replacing effective pages/allocations. No student names or auth payloads.
 create table discipline.seondo_cancellation_history (
   revision bigint generated always as identity primary key,
   batch_id bigint not null references discipline.seondo_notice_batches(id),
   reflection_id integer not null references public.reflection_records(id),
-  actor uuid not null,
+  actor uuid,
+  source text not null default 'AUTO' check (source in ('AUTO','APPROVED_REPAIR')),
   corrected_at timestamptz not null default clock_timestamp(),
   cancelled boolean not null,
   old_pages integer not null,
   new_pages integer not null,
   old_allocations jsonb not null,
-  new_allocations jsonb not null
+  new_allocations jsonb not null,
+  check (source <> 'AUTO' or actor is not null)
 );
 alter table discipline.seondo_cancellation_history enable row level security;
 revoke all on discipline.seondo_cancellation_history from public, anon, authenticated, service_role;
@@ -47,6 +49,7 @@ begin
   for penalty in
     select e.reflection_id, e.pages, e.occurred_on, p.recorded_at, p.points,
       p.deleted_at, p.superseded_by_import_id, r.submitted, p.core_student_id,
+      p.type, p.item, e.item as frozen_item,
       greatest(p.created_at,p.recorded_at::timestamp at time zone 'Asia/Seoul') as effective_at
     from discipline.seondo_notice_entries e
     join public.reflection_records r on r.id=e.reflection_id
@@ -61,6 +64,7 @@ begin
     order by p.points,p.created_at,p.id
   loop
     if penalty.core_student_id is distinct from p_student or penalty.superseded_by_import_id is not null
+      or penalty.type <> 'NEGATIVE' or penalty.item is distinct from penalty.frozen_item
       or penalty.recorded_at<>penalty.occurred_on or penalty.effective_at<starts or penalty.effective_at>=cutoff then
       raise exception 'Frozen source changed. Manual review required.';
     end if;
@@ -122,6 +126,19 @@ end;
 $$;
 revoke all on function private.seondo_cancellation_plan(bigint,uuid) from public, anon, authenticated, service_role;
 
+-- Take the cutoff/settlement lock before target row locks.
+-- An AFTER ROW-only lock would reverse the ordering used by group cancellation.
+create function private.lock_seondo_cancellation()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from discipline.seondo_policy where singleton for update;
+  return null;
+end;
+$$;
+revoke all on function private.lock_seondo_cancellation() from public, anon, authenticated, service_role;
+create trigger point_records_lock_cancel before update of deleted_at on public.point_records
+for each statement execute function private.lock_seondo_cancellation();
+
 -- Use the existing RLS-checked write. A failure aborts the entire cancellation.
 -- Only fresh same-day corrections to unsubmitted, non-overdue obligations are automatic.
 create function private.on_seondo_penalty_cancel()
@@ -144,12 +161,19 @@ begin
                                where reflection_id=target) then return new; end if;
   if day_key<>private.kst_today() or actor_id is null
     or private.current_admin_role()::text is distinct from 'SEONDO'
+    or not coalesce(private.seondo_can_access_reflection_point(old.id),false)
+    or new.item is distinct from old.item or new.created_at is distinct from old.created_at
+    or new.superseded_by_import_id is distinct from old.superseded_by_import_id
     or new.points<>old.points or new.core_student_id is distinct from old.core_student_id
     or new.recorded_at<>old.recorded_at or new.type<>old.type
-    or exists(select from discipline.seondo_closures where closes_at>=
-      (old.recorded_at::timestamp at time zone 'Asia/Seoul')) then
+    or exists(select from discipline.seondo_closures c where
+      (c.kind='WEEKLY' and c.period_start=date_trunc('week',old.recorded_at::timestamp)::date)
+      or (c.kind='MONTHLY' and c.period_start=date_trunc('month',old.recorded_at::timestamp)::date)) then
     raise exception '마감 이력 또는 변경된 원본을 확인한 뒤 관리자 정정이 필요합니다.';
   end if;
+  -- Serialize source edits before validating the replay.
+  perform p.id from public.point_records p
+    where p.core_student_id=old.core_student_id order by p.id for update;
   perform r.id from public.reflection_records r
     join discipline.seondo_notice_entries e on e.reflection_id=r.id
     where e.batch_id=batch and e.core_student_id=old.core_student_id
@@ -161,6 +185,14 @@ begin
     if change.submitted or exists(select from public.reflection_records r
       where r.id=change.rid and r.due_at<=clock_timestamp()) then
       raise exception '제출 완료 또는 기한이 지난 반성문에 영향을 줍니다. 관리자 정정이 필요합니다.';
+    end if;
+    if exists(select from public.reflection_records r
+      join public.point_records p on p.id=r.point_record_id
+      join discipline.seondo_closures c on
+        (c.kind='WEEKLY' and c.period_start=date_trunc('week',p.recorded_at::timestamp)::date)
+        or (c.kind='MONTHLY' and c.period_start=date_trunc('month',p.recorded_at::timestamp)::date)
+      where r.id=change.rid) then
+      raise exception '정산 완료 이력에 영향을 줍니다. 관리자 정정이 필요합니다.';
     end if;
     insert into discipline.seondo_cancellation_history
       (batch_id,reflection_id,actor,cancelled,old_pages,new_pages,old_allocations,new_allocations)
