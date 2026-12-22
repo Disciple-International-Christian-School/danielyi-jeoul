@@ -50,6 +50,15 @@ Excluding the remaining possible duplicate from the previous day leaves the seco
 - Review manually when a later cutoff, settlement, unresolved cancellation or baseline mismatch is detected, or a changed obligation is submitted or overdue. See the rollout above.
 - The [disposable database checks](../supabase/tests/notice_cancellation.sql) and [query refresh checks](../scripts/test-point-refresh.mjs) do not measure production load. Cache counts across 16 consecutive cancellations cannot establish that production timeouts are resolved.
 
+## Earlier cancellations corrected after the December 22 cutoff
+
+The 08:33:42 KST cutoff added another batch. The replay matched all 75 original base-page counts and allocations including this batch. Publication was still pending when the correction ran. These results supersede the remaining-credit dates and counts in the pre-cutoff simulation below.
+
+- After a rollback rehearsal the approved correction repeated its guards and committed. Eleven cancelled obligations released 14 merits, of which eight offset other penalties and four expired. After today's allocation order, two December 18 merits remain valid through December 24. No new merits were issued.
+- Five completed obligations lost six base pages in total. One unsubmitted obligation went from two base pages to zero. Its unpublished four-page doubled copy left both lists. The previous day's published carryover remained intact. The journal recorded 20 original entries and one current carryover.
+- The frozen list changed from 87 entries and 227 pages to 86 and 223. The live list changed from 88 entries and 228 pages to 87 and 224. One separate one-page entry created after cutoff explains the difference. All remaining IDs and pages on both lists matched. Ledger, submissions and timestamps, batch and publication metadata, weekly training, monthly committee, unrelated entries and allocations had matching fingerprints.
+- Reprint today's frozen list if an earlier paper copy exists. The correction did not publish or print a notice.
+
 ## Earlier cutoffs reviewed on December 22 before the morning cutoff
 
 Eleven penalties cancelled from November 24 through December 17 retained 14 merits. The replay matched all 71 initial page counts and per-credit allocations for nine affected students from their first affected cutoff through December 21. It reserved earlier spending and respected occurrence dates, entry order, school-day validity and the same-day exception. Carryovers consumed no additional merits. We then excluded the 11 cancelled obligations and replayed the same cutoffs.
@@ -62,7 +71,7 @@ Eleven penalties cancelled from November 24 through December 17 retained 14 meri
 
 ## Where to resume
 
-Confirm the intent of the scheduled December 22 entry and the remaining possible duplicate from the previous day with staff. Keep both intact pending review. Use the separate earlier-cutoff review above for any authorized correction. Keep identities and raw logs out of public artifacts.
+Confirm the intent of the scheduled December 22 entry and the remaining possible duplicate from the previous day with staff. Keep both intact pending review. The earlier correction is complete. Keep identities and raw logs out of public artifacts.
 
 ## Observations by time
 
